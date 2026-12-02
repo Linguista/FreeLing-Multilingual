@@ -28,6 +28,9 @@
 
 #include <fstream>
 #include <sstream>
+#include <cmath>
+#include <map>
+#include <mutex>
 
 #include "freeling/morfo/configfile.h"
 #include "freeling/morfo/nec.h"
@@ -45,6 +48,17 @@ namespace freeling {
 #define MOD_TRACENAME L"NEC"
 #define MOD_TRACECODE NEC_TRACE
 
+  // FreeLing Multilingual: the class shares of section <ClassShares> of the classifier's
+  // file, one table per classifier object. They are kept here, outside
+  // class nec, so that the class keeps FreeLing 4.2's size: programs built
+  // against FreeLing 4.2's headers that create a classifier themselves
+  // (threaded_analyzer) keep working with this library.
+  // A table maps a name (lower case, words joined by _) to its classes,
+  // each with its share (0 < share < 1).
+  typedef std::map<std::wstring,std::map<std::wstring,double> > share_table;
+  static std::map<const void*,share_table> class_shares;
+  static std::mutex class_shares_mutex;
+
   ///////////////////////////////////////////////////////////////
   /// Create a named entity classification module, loading
   /// appropriate files.
@@ -57,7 +71,8 @@ namespace freeling {
     wstring path=necFile.substr(0,necFile.find_last_of(L"/\\")+1);
      
     // read configuration file and store information   
-    enum sections {LEXICON,RGF,CLASSIFIER,MODELFILE,CLASSES,NE_TAG};
+    enum sections {LEXICON,RGF,CLASSIFIER,MODELFILE,CLASSES,NE_TAG,CLASS_SHARES};
+    share_table shares;
     config_file cfg;  
     cfg.add_section(L"Lexicon",LEXICON);
     cfg.add_section(L"RGF",RGF);
@@ -65,6 +80,7 @@ namespace freeling {
     cfg.add_section(L"ModelFile",MODELFILE);
     cfg.add_section(L"Classes",CLASSES);
     cfg.add_section(L"NE_Tag",NE_TAG);
+    cfg.add_section(L"ClassShares",CLASS_SHARES);
 
     if (not cfg.open(necFile))
       ERROR_CRASH(L"Error opening file "+necFile);
@@ -115,6 +131,19 @@ namespace freeling {
         break;
       }
 
+      case CLASS_SHARES: {
+        // FreeLing Multilingual: "form tag share [tag share ...]": the name may only take
+        // these classes, and each share (0 < share < 1) is its prior
+        wstring form, tag, share;
+        sin>>form;
+        while (sin>>tag>>share) {
+          double s = util::wstring2double(share);
+          if (s>0 and s<1) shares[form][tag]=s;
+          else WARNING(L"Ignored share "+share+L" of "+tag+L" for "+form+L" in file "+necFile);
+        }
+        break;
+      }
+
       default: break;
       }
     }
@@ -136,6 +165,11 @@ namespace freeling {
     else 
       ERROR_CRASH (L"Unspecifed or invalid <Classifier> section in file "+modelFile);
 
+    if (not shares.empty()) {
+      std::lock_guard<std::mutex> lock(class_shares_mutex);
+      class_shares[this]=shares;
+    }
+
     TRACE(2,L"analyzer succesfully created");
   }
 
@@ -145,6 +179,8 @@ namespace freeling {
   nec::~nec(){
     delete extractor;
     delete classif;
+    std::lock_guard<std::mutex> lock(class_shares_mutex);
+    class_shares.erase(this);
   }
 
   /////////////////////////////////////////////////////////////////////////////
@@ -161,6 +197,14 @@ namespace freeling {
     // If no NEs in the sentence, let's avoid useless work. We are done.
     if (not hasNE) return;
     
+    // FreeLing Multilingual: this classifier's class shares, if any
+    const share_table *shares=NULL;
+    {
+      std::lock_guard<std::mutex> lock(class_shares_mutex);
+      std::map<const void*,share_table>::const_iterator cs=class_shares.find(this);
+      if (cs!=class_shares.end()) shares = &(cs->second);
+    }
+
     // allocate prediction array 
     double *pred = new double[classif->get_nlabels()];
     
@@ -203,6 +247,25 @@ namespace freeling {
           // if no label has a positive prediction and <others> is defined, select <others> label.
           wstring def = classif->default_class();
           if (max<0 && def!=L"") tag = def;
+
+          // FreeLing Multilingual: a name with class shares takes one of its classes: the
+          // classifier's weight for each (a log-odds estimate) plus the log
+          // odds of its share, halved like the weights (AdaBoost's weights
+          // are half log-odds); the highest wins.
+          if (shares!=NULL) {
+            share_table::const_iterator sh=shares->find(w->get_lc_form());
+            if (sh!=shares->end()) {
+              bool found=false;
+              double best=0;
+              for (int j=0; j<classif->get_nlabels(); j++) {
+                std::map<wstring,double>::const_iterator s=sh->second.find(classif->get_label(j));
+                if (s==sh->second.end()) continue;
+                double v = pred[j] + 0.5*std::log(s->second/(1-s->second));
+                TRACE(3,L"   share of "+s->first+L": "+util::double2wstring(s->second)+L", weight with share "+util::double2wstring(v));
+                if (not found or v>best) { best=v; tag=s->first; found=true; }
+              }
+            }
+          }
         
           // tag NE appropriately: modify NP tag to be the right one... 
           a->set_tag(tag);

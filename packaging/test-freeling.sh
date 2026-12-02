@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# VERSION 1.0.0
+# VERSION 1.1.0
 #
 # test-freeling.sh -- checks an installed FreeLing Multilingual:
 #   - the library holds its changes (the CoNLL columns LEX_PROB and
@@ -17,6 +17,11 @@
 #   - a multiword marked ambiguous (A) is decided by the tagger: a ver is a +
 #     ver in "voy a ver la película" and one token in "a ver, dime qué
 #     pasó";
+#   - a known root is not taken apart: acompañarlo is acompañar + lo, not
+#     the prefix a + compañar + lo; the optional section <HiatusRoots> of
+#     the affix file takes yes or no, and nothing else;
+#   - the name classes: with <FixedClasses> added to the name recognizer's
+#     file (np.dat), Pedro takes the class given there;
 #   - FreeLing Old (es-old) parses (its config names the parser's files
 #     where FreeLing has them);
 #   - on Linux and macOS every ICU and Boost library comes from FreeLing's
@@ -173,6 +178,30 @@ if [ -f "$share/config/es.cfg" ]; then
     \rm -f "$loc"
     echo "$out" | grep -q "^A_ver a_ver I" || fail "a ver before a comma was not kept as the multiword a_ver"
     echo "ok    the tagger decides the ambiguous multiword a ver: a + ver in voy a ver, a_ver in a ver, dime"
+
+    out="$(echo "Quiero acompañarlo." | analyze es.cfg --outlv tagged --output freeling --nonec --sense none 2>&1)" || { echo "$out"; fail "analyze with es.cfg"; }
+    echo "$out"
+    echo "$out" | grep -q "^acompañar acompañar VMN0000" && echo "$out" | grep -q "^lo lo PP3MSA0" \
+        || fail "acompañarlo was not read as acompañar + lo (a known root must not be taken apart)"
+    afx="$(mktemp)"
+    { printf '<HiatusRoots>\nyes\n</HiatusRoots>\n'; cat "$share/es/afixos.dat"; } > "$afx"
+    out="$(echo "Quiero reírme." | analyze es.cfg --fafx "$(path_arg "$afx")" --outlv tagged --output freeling --nonec --sense none 2>&1)" || { echo "$out"; fail "analyze with <HiatusRoots> yes"; }
+    echo "$out"
+    echo "$out" | grep -q "^reír reír VMN0000" || fail "with <HiatusRoots> yes, reírme was not reír + me"
+    { printf '<HiatusRoots>\nmaybe\n</HiatusRoots>\n'; cat "$share/es/afixos.dat"; } > "$afx"
+    status=0
+    out="$(echo "Diez." | analyze es.cfg --fafx "$(path_arg "$afx")" --outlv tagged --output freeling 2>&1)" || status=$?
+    \rm -f "$afx"
+    [ "$status" -ne 0 ] || { echo "$out"; fail "<HiatusRoots> maybe was accepted (only yes and no are)"; }
+    echo "ok    a known root is not taken apart (acompañar + lo), and <HiatusRoots> takes only yes or no"
+
+    npf="$(mktemp)"
+    { cat "$share/es/np.dat"; printf '<FixedClasses>\npedro NP00V00\n</FixedClasses>\n'; } > "$npf"
+    out="$(echo "Vivo con Pedro." | analyze es.cfg --fnp "$(path_arg "$npf")" --outlv tagged --output freeling --sense none 2>&1)" || { echo "$out"; fail "analyze with es.cfg and the test name file"; }
+    \rm -f "$npf"
+    echo "$out"
+    echo "$out" | grep -q "^Pedro pedro NP00V00" || fail "with <FixedClasses> pedro NP00V00, Pedro did not take NP00V00"
+    echo "ok    the name classes: <FixedClasses> gives Pedro the class listed"
 fi
 
 if [ -f "$share/config/es-old.cfg" ]; then

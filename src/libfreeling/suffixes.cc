@@ -59,13 +59,25 @@ namespace freeling {
     if (fabr.fail()) ERROR_CRASH(L"Error opening file "+sufFile);
   
     int kind= -1;
+    bool in_hiatus=false;
+    HiatusRoots=false;
     Longest[SUF]=0;  Longest[PREF]=0;    
     // load suffix rules
     while (getline(fabr, line)) {
       // skip comments and empty lines       
       if (!line.empty() && line[0]!=L'#') {
 
-        if (line==L"<Suffixes>") kind=SUF;
+        // FreeLing Multilingual: optional section <HiatusRoots>, holding
+        // "yes" or "no" (the default): whether a root written with the
+        // accent of a hiatus is preferred when the word is split
+        if (line==L"<HiatusRoots>") in_hiatus=true;
+        else if (line==L"</HiatusRoots>") in_hiatus=false;
+        else if (in_hiatus) {
+          if (line==L"yes") HiatusRoots=true;
+          else if (line==L"no") HiatusRoots=false;
+          else ERROR_CRASH(L"Invalid value in <HiatusRoots> section of "+sufFile+L": "+line+L" (yes or no)");
+        }
+        else if (line==L"<Suffixes>") kind=SUF;
         else if (line==L"</Suffixes>") kind= -1;
         else if (line==L"<Prefixes>") kind=PREF;
         else if (line==L"</Prefixes>") kind= -1;
@@ -113,26 +125,51 @@ namespace freeling {
 
   void affixes::look_for_affixes(word &w) const {
 
+    // FreeLing Multilingual: the suffixes with which the word's root is a
+    // dictionary word. If there is one, no prefix+suffix decomposition is
+    // tried: a known root is not taken apart, as a known word is not.
+    set<wstring> found_suf;
+
     if (w.get_n_analysis()>0) {
       // word with analysys already. Check only "always-checkable" affixes
       TRACE(2,L"=== Known word '"+w.get_form()+L"', with "+util::int2wstring(w.get_n_analysis())+L" analysis. Looking only for 'always' affixes");
       TRACE(3,L" --- Cheking SUF ---");
-      look_for_affixes_in_list(SUF,affix_always[SUF],w);
+      look_for_affixes_in_list(SUF,affix_always[SUF],w,&found_suf);
       TRACE(3,L" --- Cheking PREF ---");
       look_for_affixes_in_list(PREF,affix_always[PREF],w);
       TRACE(3,L" --- Cheking PREF+SUF ---");
-      look_for_combined_affixes(affix_always[SUF],affix_always[PREF],w);
+      look_for_combined_affixes(affix_always[SUF],affix_always[PREF],w,found_suf);
     }
     else {
       // word not in dictionary. Check all affixes
       TRACE(2,L"===Unknown word '"+w.get_form()+L"'. Looking for any affix");
       TRACE(3,L" --- Cheking SUF ---");
-      look_for_affixes_in_list(SUF,affix[SUF],w);
+      look_for_affixes_in_list(SUF,affix[SUF],w,&found_suf);
       TRACE(3,L" --- Cheking PREF ---");
       look_for_affixes_in_list(PREF,affix[PREF],w);
       TRACE(3,L" --- Cheking PREF+SUF ---");
-      look_for_combined_affixes(affix[SUF],affix[PREF],w);
+      look_for_combined_affixes(affix[SUF],affix[PREF],w,found_suf);
     }
+  }
+
+
+  //////////////////////////////////////////////////////////////////////////////////////////
+  // FreeLing Multilingual: whether a lowercase form has an accented i or u
+  // next to a, e or o (an h between them does not count), the written
+  // accent of a hiatus, which a form keeps whatever suffix follows it.
+  //////////////////////////////////////////////////////////////////////////////////////////
+
+  static bool hiatus_accent(const wstring &s) {
+    const wstring strong=L"aeo\u00e1\u00e9\u00f3";
+    for (size_t k=0; k<s.length(); k++) {
+      if (s[k]!=L'\u00ed' and s[k]!=L'\u00fa') continue;
+      size_t b=k, a=k;
+      if (b>0 and s[b-1]==L'h') b--;
+      if (a+1<s.length() and s[a+1]==L'h') a++;
+      if (b>0 and strong.find(s[b-1])!=wstring::npos) return true;
+      if (a+1<s.length() and strong.find(s[a+1])!=wstring::npos) return true;
+    }
+    return false;
   }
 
 
@@ -141,7 +178,7 @@ namespace freeling {
   // The word is annotated with new analysis, if any.
   //////////////////////////////////////////////////////////////////////////////////////////
 
-  void affixes::look_for_affixes_in_list(int kind, const std::multimap<std::wstring,sufrule> &suff, word &w) const {
+  void affixes::look_for_affixes_in_list(int kind, const std::multimap<std::wstring,sufrule> &suff, word &w, set<wstring> *found) const {
     typedef multimap<wstring,sufrule>::const_iterator T1;
     T1 sufit;
     pair<T1,T1> rules;
@@ -182,7 +219,18 @@ namespace freeling {
             // fix accentuation patterns of obtained roots
             accen.fix_accentuation(candidates, sufit->second);
             // enrich word analysis list with dictionary entries for valid roots
-            SearchRootsList(candidates, form_term, sufit->second, w);
+            int before = w.get_n_analysis();
+            // FreeLing Multilingual: with <HiatusRoots> set to yes, a root
+            // written with the accent of a hiatus (reír, oír, ríe, actúa) is
+            // searched first, so that a
+            // reading it shares with the same root without the accent keeps
+            // the written form when the word is split (reír + me, not
+            // reir + me); any other root keeps FreeLing's order (dá + melo
+            // is da + me + lo)
+            SearchRootsList(candidates, form_term, sufit->second, w,
+                            ((HiatusRoots and kind==SUF and hiatus_accent(form_root)) ? form_root : L""));
+            // FreeLing Multilingual: record a suffix whose root was found
+            if (found!=NULL and w.get_n_analysis()>before) found->insert(form_term);
           }
         }
       }
@@ -195,8 +243,15 @@ namespace freeling {
   // The word is annotated with new analysis, if any.
   //////////////////////////////////////////////////////////////////////////////////////////
 
-  void affixes::look_for_combined_affixes(const std::multimap<std::wstring,sufrule> &suff, const std::multimap<std::wstring,sufrule> &pref, word &w) const
+  void affixes::look_for_combined_affixes(const std::multimap<std::wstring,sufrule> &suff, const std::multimap<std::wstring,sufrule> &pref, word &w, const set<wstring> &found_suf) const
   {
+    // FreeLing Multilingual: a word read as a dictionary root and a suffix is
+    // not taken apart into a prefix, another root and a suffix.
+    if (not found_suf.empty()) {
+      TRACE(3,L"Root found with a suffix: no prefix+suffix decomposition");
+      return;
+    }
+
     typedef multimap<wstring,sufrule>::const_iterator T1;
     T1 sufit,prefit;
     pair<T1,T1> rules_S,rules_P;
@@ -339,7 +394,7 @@ namespace freeling {
   /// and annotating the valid ones.
   //////////////////////////////////////////////////////////////////////////////////////////
 
-  void affixes::SearchRootsList(set<wstring> &roots, const wstring &aff, const sufrule &suf, word &wd) const
+  void affixes::SearchRootsList(set<wstring> &roots, const wstring &aff, const sufrule &suf, word &wd, const wstring &first) const
   {
     set<wstring> remain;
     set<wstring>::iterator r;
@@ -354,7 +409,9 @@ namespace freeling {
 
     while (not remain.empty()) {
 
-      r=remain.begin();
+      // FreeLing Multilingual: the given root first, if it is a candidate
+      r=remain.find(first);
+      if (first.empty() or r==remain.end()) r=remain.begin();
 
       // look into the dictionary for that root
       la.clear();

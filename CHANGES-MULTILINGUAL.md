@@ -58,6 +58,36 @@ Together with `--nodate` (`DatesDetection=no`), which FreeLing has always had, t
 
 The Chilean Spanish variant (`data/es/es-cl`, `data/config/es-cl.cfg`) is not included. It was contributed to FreeLing in 2018 by the maintainer of this fork, and it has since grown into a separate project, [FreeLing for Chilean Spanish](https://github.com/Linguista/FreeLing-es_CL-2027), with a far larger dictionary, the full Chilean voseo paradigm, 19th-century and informal dictionaries, and tools for spoken corpora. For Chilean Spanish, that project is the one to use. The default list of variants no longer names `es/es-cl`.
 
-## 9. Packages
+## 9. A known root is not taken apart
 
-`packaging/` and `.github/workflows/packages.yml` build, install and check packages for Fedora, openSUSE, Debian, Ubuntu, Arch Linux, a generic Linux tarball, macOS (Apple silicon and Intel) and Windows. Everything goes into `/opt/freeling-multilingual`, with FreeLing's own copies of the ICU and Boost libraries it was built against.
+FreeLing's affix analysis (`suffixes.cc`, configured by each language's `afixos.dat`) reads a word in three ways: a dictionary root and a suffix, a prefix and a dictionary root, and a prefix, a dictionary root and a suffix. It keeps every reading the three give. So a word that the first way reads correctly was also taken apart the third way, into a prefix and another dictionary word, with a lemma that is not a word: `acompañarlo` was also `a` + `compañar` + `lo`, lemma `aacompañar`; `reírme` was `re` + `ír` + `me`, lemma `reir`. The two readings mostly share a tag, FreeLing then orders them alphabetically, and the wrong lemma came first whenever it sorted first; the tagger, which splits a clitic form only when a single reading is left, then kept the token whole with a joined tag (`acompañarlo aacompañar+lo VMN0000+PP3MSA0`).
+
+Now, when a word is read as a dictionary root and a suffix, no prefix + root + suffix reading is tried. FreeLing already never takes a known word apart into a prefix and another word; this extends that to a word whose root is known. A word with no dictionary root is read as before (`reagendarlo`: `re` + `agendar` + `lo`), and the other two ways are unchanged. No affix rule is added, removed or changed.
+
+A second, optional part concerns roots written with the accent of a hiatus (an accented i or u next to a, e or o: `reír`, `oír`, `actúa`). When the dictionary also has the same root without the accent, the root found first, in alphabetical order, gave the split its form (`reir` + `me`). With the new optional section
+
+```
+<HiatusRoots>
+yes
+</HiatusRoots>
+```
+
+in the affix file, such a root is searched first and the split keeps its accent (`reír` + `me`, `oír` + `lo`). The default is `no`, and FreeLing's own data do not turn it on: it matters only for a dictionary that holds both spellings. Any other value stops the analyzer with a message. (Files: `suffixes.cc`, `suffixes.h`.)
+
+## 10. Name classes that users can set
+
+FreeLing's basic name recognizer (`np`, configured by `np.dat`) turns a capitalized word inside a sentence into an unclassified name, dropping the readings the dictionary gave it, and the classifier (`nec`) then gives it a class. Users had no way to tell either module what they already know about particular names. Four optional sections in `np.dat` and one in the classifier's file now let them:
+
+| Section | File | Effect |
+|---|---|---|
+| `<DictionaryClasses>` | `np.dat` | proper-noun tags, in order of preference: a one-word name whose dictionary entry has one of them keeps that class and the dictionary's lemma |
+| `<FixedClasses>` | `np.dat` | `form tag` per line: the name always takes this tag |
+| `<ClassesAtSentenceStart>` | `np.dat` | `yes` or `no` (the default): whether the two rules above also apply at the start of a sentence (useful for transcribed speech) |
+| `<SentenceStartClasses>` | `np.dat` | `form tag [keep or keep:prefixes]` per line: the reading of a one-word name at the start of a sentence, with or without its dictionary readings beside it |
+| `<ClassShares>` | classifier's file (`nec-ab-poor1.dat`) | `form tag share [tag share ...]` per line: the classifier chooses among the classes listed, weighing each by its share |
+
+Without these sections, both modules behave exactly as before. Nothing in the change is specific to one language. The forms are written in lowercase, the words of a multiword name joined by `_`. Note that `es.cfg` uses the CRF recognizer (`nerc/nerc/nerc.dat`) by default; the sections apply wherever `np.dat` is used, as with `--fnp` or `NPDataFile`. (Files: `np.cc`, `np.h`, `nec.cc`.)
+
+## 11. Packages
+
+`packaging/` and `.github/workflows/packages.yml` build, install and check packages for Fedora, Red Hat Enterprise Linux and its rebuilds (9 and 10), openSUSE (Tumbleweed and Leap 16), Debian (12 and 13), Ubuntu (22.04, 24.04 and 26.04), Arch Linux and a generic Linux tarball, each for x86-64 and 64-bit ARM (Arch Linux for x86-64 only), and for macOS (Apple silicon and Intel) and Windows (x86-64). Everything goes into `/opt/freeling-multilingual`, with FreeLing's own copies of the ICU and Boost libraries it was built against.

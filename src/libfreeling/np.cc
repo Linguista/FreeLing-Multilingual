@@ -71,10 +71,11 @@ namespace freeling {
   ///////////////////////////////////////////////////////////////
 
   np::np(const std::wstring &npFile): ner_module(npFile), RE_NounAdj(RE_NA), 
-                                      RE_Closed(RE_CLO), RE_DateNumPunct(RE_DNP) {
+                                      RE_Closed(RE_CLO), RE_DateNumPunct(RE_DNP),
+                                      classes_at_start(false) {
 
     enum sections {NER_TYPE,FUNCTION,SPECIAL,NAMES,NE_IGNORE,
-                   REX_NOUNADJ,REX_CLOSED,REX_DATNUMPUNT,AFFIXES};
+                   REX_NOUNADJ,REX_CLOSED,REX_DATNUMPUNT,AFFIXES,DICTCLASSES,FIXEDCLASSES,CLASSESATSTART,STARTCLASSES};
     config_file cfg(true);
     cfg.add_section(L"Type",NER_TYPE);
     cfg.add_section(L"FunctionWords",FUNCTION);
@@ -85,6 +86,10 @@ namespace freeling {
     cfg.add_section(L"RE_Closed",REX_CLOSED);
     cfg.add_section(L"RE_DateNumPunct",REX_DATNUMPUNT);
     cfg.add_section(L"Affixes",AFFIXES);
+    cfg.add_section(L"DictionaryClasses",DICTCLASSES);
+    cfg.add_section(L"FixedClasses",FIXEDCLASSES);
+    cfg.add_section(L"ClassesAtSentenceStart",CLASSESATSTART);
+    cfg.add_section(L"SentenceStartClasses",STARTCLASSES);
 
     if (not cfg.open(npFile))
       ERROR_CRASH(L"Error opening file "+npFile);
@@ -152,6 +157,50 @@ namespace freeling {
           prefixes.insert(word);
         else 
           WARNING(L"Ignored affix with unknown type '"+type+L"' in file "+npFile);
+        break;
+      }
+
+      case DICTCLASSES: { // FreeLing Multilingual: proper-noun tags kept from the dictionary, in order
+        wistringstream sin;
+        sin.str(line);
+        wstring tag;
+        while (sin>>tag) dict_classes.push_back(tag);
+        break;
+      }
+
+      case FIXEDCLASSES: { // FreeLing Multilingual: names whose class is fixed: form tag
+        wistringstream sin;
+        sin.str(line);
+        wstring form, tag;
+        sin>>form>>tag;
+        if (not form.empty() and not tag.empty()) fixed_classes[form]=tag;
+        break;
+      }
+
+      case CLASSESATSTART: { // FreeLing Multilingual: yes or no
+        classes_at_start = (util::lowercase(line)==L"yes");
+        break;
+      }
+
+      case STARTCLASSES: { // FreeLing Multilingual: form tag [keep[:prefix,...]]: the reading at sentence start
+        wistringstream sin;
+        sin.str(line);
+        wstring form, tag, keep;
+        sin>>form>>tag>>keep;
+        if (not form.empty() and not tag.empty()) {
+          const wstring keep_only=L"keep:";
+          start_reading sr;
+          sr.tag=tag;
+          wstring lk=util::lowercase(keep);
+          sr.keep=(lk==L"keep" or lk.compare(0,keep_only.size(),keep_only)==0);
+          if (lk.compare(0,keep_only.size(),keep_only)==0) {
+            wistringstream ps(keep.substr(keep_only.size()));
+            wstring p;
+            while (std::getline(ps,p,L','))
+              if (not p.empty()) sr.only.push_back(p);
+          }
+          start_classes[form]=sr;
+        }
         break;
       }
 
@@ -278,7 +327,9 @@ namespace freeling {
           // not found in dictionary
           token = TK_sUnkUpp;
         }
-        else if ( not j->find_tag_match(RE_Closed) and (j->find_tag_match(RE_NounAdj) or names.find(form)!=names.end() ) ) {
+        else if ( start_classes.find(form)!=start_classes.end() or
+                  (classes_at_start and fixed_classes.find(form)!=fixed_classes.end()) or
+                  (not j->find_tag_match(RE_Closed) and (j->find_tag_match(RE_NounAdj) or names.find(form)!=names.end() )) ) {
           // found as noun with no closed category
           // (prep, determiner, conjunction...) readings
           token = TK_sNounUpp;
@@ -343,6 +394,73 @@ namespace freeling {
   ///////////////////////////////////////////////////////////////
 
   void np::SetMultiwordAnalysis(sentence::iterator i, int fstate, const ner_status *st) const {
+
+    // FreeLing Multilingual: at the start of a sentence, a one-word name listed in
+    // <SentenceStartClasses> gets the reading given there, and nothing else
+    // applies: with "keep", its dictionary readings stay beside it and the
+    // tagger chooses (probabilitats.dat gives the odds); with "keep:V" (tag
+    // prefixes, separated by commas) only the readings whose tags begin so
+    // stay; without, they are dropped. The tag NP00000 leaves the class to
+    // the classifier.
+    if (st->initialNoun and i->get_n_words_mw()==1) {
+      std::map<wstring,start_reading>::const_iterator sc=start_classes.find(i->get_lc_form());
+      if (sc!=start_classes.end()) {
+        TRACE(3,L"   sentence-start reading "+sc->second.tag+L" for "+i->get_form());
+        if (sc->second.keep) {
+          i->copy_analysis(i->get_words_mw().front());
+          if (not sc->second.only.empty()) {
+            word::iterator a=i->begin();
+            while (a!=i->end()) {
+              bool take=false;
+              for (std::vector<wstring>::const_iterator p=sc->second.only.begin();
+                   p!=sc->second.only.end() and not take; ++p)
+                take=(a->get_tag().compare(0,p->size(),*p)==0);
+              if (take) ++a;
+              else a=i->erase(a);
+            }
+          }
+          i->set_analyzed_by(i->get_words_mw().front().get_analyzed_by());
+        }
+        i->add_analysis(analysis(sc->first,sc->second.tag));
+        i->set_analyzed_by(word::NER);
+        return;
+      }
+    }
+
+    // FreeLing Multilingual: the two rules below do not apply to a one-word name at the
+    // start of a sentence that is also an ordinary noun or adjective
+    // (FreeLing's own treatment is kept there) unless
+    // <ClassesAtSentenceStart> is yes.
+    bool apply_classes = classes_at_start or not (st->initialNoun and i->get_n_words_mw()==1);
+
+    // FreeLing Multilingual: a name whose class is fixed in <FixedClasses> takes it.
+    std::map<wstring,wstring>::const_iterator fc=fixed_classes.find(i->get_lc_form());
+    if (apply_classes and fc!=fixed_classes.end()) {
+      TRACE(3,L"   fixed class "+fc->second+L" for "+i->get_form());
+      i->add_analysis(analysis(fc->first,fc->second));
+      i->set_analyzed_by(word::NER);
+      i->lock_analysis();
+      return;
+    }
+
+    // FreeLing Multilingual: a one-word name the dictionary already knows as a proper noun
+    // of one of the classes in <DictionaryClasses> keeps that class (the
+    // first in the list that it has), with the dictionary's lemma; its other
+    // readings are dropped and the classifier does not see it.
+    if (apply_classes and not dict_classes.empty() and i->get_n_words_mw()==1) {
+      const word &w0 = i->get_words_mw().front();
+      for (std::vector<wstring>::const_iterator t=dict_classes.begin(); t!=dict_classes.end(); t++) {
+        for (word::const_iterator a=w0.begin(); a!=w0.end(); a++) {
+          if (a->get_tag()==*t) {
+            TRACE(3,L"   dictionary class "+(*t)+L" kept for "+w0.get_form());
+            i->add_analysis(analysis(a->get_lemma(),*t));
+            i->set_analyzed_by(word::NER);
+            i->lock_analysis();
+            return;
+          }
+        }
+      }
+    }
 
     // Setting the analysis for the Named Entity. 
     // The new MW is just created, so its list is empty.

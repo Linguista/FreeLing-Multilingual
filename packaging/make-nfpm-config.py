@@ -59,7 +59,9 @@ def main():
             "compilers and on Windows with GCC, word sense annotation no longer\n"
             "aborts, multiwords marked ambiguous are decided by the tagger, the\n"
             "CoNLL output can carry tag probabilities, and a number's lemma can be\n"
-            "the word itself (NumbersLemma=form). Every language FreeLing supports\n"
+            "the word itself (NumbersLemma=form), a known root is not taken apart\n"
+            "by the affix rules, and users can set the classes of names. Every\n"
+            "language FreeLing supports\n"
             "is included. Installed in /opt/freeling-multilingual, with its own\n"
             "copies of the ICU and Boost libraries it was built against."),
         "depends": deps,

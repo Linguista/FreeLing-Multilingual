@@ -11,10 +11,14 @@ This fork follows FreeLing's own development closely. It adds only a small numbe
 - **Multiwords marked ambiguous are decided by the tagger.** The `A` flag of the multiword files is now used, and it may carry a weight (`A:0.9`).
 - **Tag probabilities in the CoNLL output**: two optional columns, `LEX_PROB` (the probability of the selected reading among the readings of the word) and `TAG_PROB` (the probability the tagger gives the selected tag in its sentence).
 - **A number's lemma can be the word itself.** A new option, `NumbersLemma=form` in a config file or `--numlemma form` on the command line, keeps the form of a number written in words as its lemma (`diez`, `veintitrés`) instead of its numeric value (`10`, `23`). The default, `value`, behaves exactly as FreeLing always has.
+- **A known root is not taken apart.** A word the affix rules read as a dictionary root and a suffix (`acompañarlo`: `acompañar` + `lo`) is no longer also read as a prefix, another root and a suffix (`a` + `compañar` + `lo`, lemma `aacompañar`). This helps every language whose affix file has prefixes. An optional section of the affix file, `<HiatusRoots>`, makes a root written with the accent of a hiatus (`reír`, `oír`) win when the word is split; it is off unless a language's data turns it on.
+- **Name classes that users can set.** Optional sections in the name recognizer's file (`np.dat`) and the name classifier's file let a user keep the class a dictionary gives a name, fix the class of particular names, choose the reading of a name at the start of a sentence, and give a name's classes their shares. Without the sections, nothing changes.
 - **FreeLing Old parses.** The config of the Old Spanish variant (`es-old.cfg`) names the parser's files where FreeLing has them.
 - **No Chilean Spanish variant (`es-cl`).** Chilean Spanish is served by a separate, much larger project, [FreeLing for Chilean Spanish](https://github.com/Linguista/FreeLing-es_CL-2027), which is the recommended tool for it. Every other language and variant of FreeLing is here.
 
 Nothing else changes: FreeLing's languages, data, models, programs, options and output formats are FreeLing's own.
+
+FreeLing Multilingual's name-class and known-roots changes were first written for [FreeLing for Chilean Spanish](https://github.com/Linguista/FreeLing-es_CL-2027), whose READMEs describe them at length, with measurements.
 
 ### Dates and numbers
 

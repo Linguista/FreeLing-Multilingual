@@ -32,6 +32,7 @@
 #include <set>
 #include <map>
 #include <freeling/regexp.h>
+#include <vector>
 
 #include "freeling/windll.h"
 #include "freeling/morfo/language.h"
@@ -66,6 +67,30 @@ namespace freeling {
     freeling::regexp RE_NounAdj;
     freeling::regexp RE_Closed;
     freeling::regexp RE_DateNumPunct;
+    /// FreeLing Multilingual: proper-noun tags a one-word name takes from the dictionary,
+    /// in order of preference (section <DictionaryClasses> of np.dat)
+    std::vector<std::wstring> dict_classes;
+    /// FreeLing Multilingual: names whose class is fixed, lowercase, multiwords joined
+    /// with "_" (section <FixedClasses> of np.dat: form tag)
+    std::map<std::wstring,std::wstring> fixed_classes;
+    /// FreeLing Multilingual: whether the two rules above also apply to a one-word name at
+    /// the start of a sentence that is also an ordinary noun or adjective
+    /// (section <ClassesAtSentenceStart> of np.dat: yes or no; default no)
+    bool classes_at_start;
+    /// FreeLing Multilingual: the reading a one-word name gets at the start of a sentence:
+    /// the tag added, whether the word's dictionary readings stay beside
+    /// it, and, when only some of them stay, the tag prefixes of those
+    struct start_reading {
+      std::wstring tag;
+      bool keep;
+      std::vector<std::wstring> only;
+    };
+    /// FreeLing Multilingual: one-word names with their own reading at the start of a
+    /// sentence, which wins there over the rules above (section
+    /// <SentenceStartClasses> of np.dat: form tag [keep[:prefix,...]]);
+    /// with keep, the word's dictionary readings stay beside it (with
+    /// prefixes, only those whose tags begin so) and the tagger chooses
+    std::map<std::wstring,start_reading> start_classes;
 
     int ComputeToken(int,sentence::iterator &, sentence &) const;
     void ResetActions(ner_status *) const;

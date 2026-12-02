@@ -61,19 +61,22 @@ namespace freeling {
     /// suffixation/prefixation rules applied unconditionally
     std::multimap<std::wstring,sufrule> affix_always[2];
 
+    /// whether a root with the accent of a hiatus is preferred (section <HiatusRoots>)
+    bool HiatusRoots;
+
     /// index of existing suffix/prefixs lengths.
     std::set<unsigned int> ExistingLength[2];
     /// Length of longest suffix/prefix.
     unsigned int Longest[2];
 
     /// find all applicable affix rules for a word
-    void look_for_affixes_in_list (int, const std::multimap<std::wstring,sufrule> &, word &) const;
+    void look_for_affixes_in_list (int, const std::multimap<std::wstring,sufrule> &, word &, std::set<std::wstring> * = NULL) const;
     /// find all applicable prefix+sufix rules combination for a word
-    void look_for_combined_affixes(const std::multimap<std::wstring,sufrule> &, const std::multimap<std::wstring,sufrule> &, word &) const;
+    void look_for_combined_affixes(const std::multimap<std::wstring,sufrule> &, const std::multimap<std::wstring,sufrule> &, word &, const std::set<std::wstring> &) const;
     /// generate roots according to rules.
     std::set<std::wstring> GenerateRoots(int, const sufrule &, const std::wstring &) const;
     /// find roots in dictionary and apply matching rules
-    void SearchRootsList(std::set<std::wstring> &, const std::wstring &, const sufrule &, word &) const;
+    void SearchRootsList(std::set<std::wstring> &, const std::wstring &, const sufrule &, word &, const std::wstring & = L"") const;
     /// actually apply a affix rule
     void ApplyRule(const std::wstring &, const std::list<analysis> &, const std::wstring &, const sufrule &, word &) const;
 
