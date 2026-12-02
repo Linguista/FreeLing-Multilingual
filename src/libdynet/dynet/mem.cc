@@ -10,7 +10,13 @@
 
 #include <fcntl.h>
 #if !_WINDOWS
+// FreeLing Multilingual: mm_malloc.h exists only on x86; elsewhere (64-bit
+// ARM, for instance) aligned memory comes from posix_memalign
+#if defined(__x86_64__) || defined(__i386__)
 #include <mm_malloc.h>
+#else
+#define DYNET_POSIX_MEMALIGN 1
+#endif
 #endif
 #include "dynet/except.h"
 #include "dynet/devices.h"
@@ -27,7 +33,12 @@ namespace dynet {
 MemAllocator::~MemAllocator() {}
 
 void* CPUAllocator::malloc(size_t n) {
+#if DYNET_POSIX_MEMALIGN
+  void* ptr = nullptr;
+  if (posix_memalign(&ptr, align, n) != 0) ptr = nullptr;
+#else
   void* ptr = _mm_malloc(n, align);
+#endif
   if (!ptr) {
     show_pool_mem_info();
     cerr << "CPU memory allocation failed n=" << n << " align=" << align << endl;
@@ -37,7 +48,11 @@ void* CPUAllocator::malloc(size_t n) {
 }
 
 void CPUAllocator::free(void* mem) {
+#if DYNET_POSIX_MEMALIGN
+  std::free(mem);
+#else
   _mm_free(mem);
+#endif
 }
 
 void CPUAllocator::zero(void* p, size_t n) {

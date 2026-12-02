@@ -321,6 +321,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX="$PREFIX" \
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            -DPORTABLE=ON \
             -DICU_ROOT="$(brew --prefix icu4c)" \
             -DBOOST_ROOT="$(brew --prefix boost)" \
             -DCMAKE_CXX_FLAGS="-Wno-unknown-warning-option -Wno-template-body" \
@@ -407,6 +408,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX="$PWD/stage/freeling-multilingual" \
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            -DPORTABLE=ON \
             -DBoost_USE_STATIC_LIBS=OFF \
             -DCMAKE_SHARED_LINKER_FLAGS="-Wl,--export-all-symbols" \
             -DCMAKE_CXX_FLAGS="-Wno-template-body" \

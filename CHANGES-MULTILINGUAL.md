@@ -6,6 +6,8 @@ FreeLing Multilingual is FreeLing's current source (the `master` branch of https
 
 - **Templates that are never instantiated.** GCC 14 reports two errors, and GCC 15 two warnings, in template code no program uses: treeler's `ConstantScores` assigns to a `const` member (`src/libtreeler/treeler/base/scores.h`), and the bundled Eigen calls `derived()` on a `Transpose` in `Transpositions.h`. The member is no longer `const`, and the Eigen line is the one Eigen 3.4.1 itself uses.
 - **`<cmath>`.** `src/libfreeling/coref/relaxcor/relaxcor_fex_dep.cc` now includes `<cmath>`, as the other files that use math functions already do.
+- **64-bit ARM.** The bundled dynet allocates aligned memory with `_mm_malloc` from `mm_malloc.h`, a header that exists only on x86, so the build stopped on ARM (`fatal error: mm_malloc.h: No such file or directory`). On other architectures it now uses `posix_memalign` and `free`; x86 is unchanged. (File: `src/libdynet/dynet/mem.cc`.)
+- **Builds that run on other machines.** dynet's release flags include `-march=native`, which tunes the code for the processor that builds it; a package built that way may stop with an illegal instruction on an older processor. A new CMake option, `PORTABLE` (off by default, so a local build is unchanged), leaves the flag out; the packages are built with `-DPORTABLE=ON`. (Files: `CMakeLists.txt`, `src/libdynet/CMakeLists.txt`.)
 - Three more fixes are build options rather than changes to the source, and the packaging scripts pass them: `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` (CMake 4 refuses the bundled dynet's `cmake_minimum_required(2.8)`), `-Wno-template-body` (GCC 15), and `-std=gnu17` for C (libfoma is written in K&R C, which C23, GCC 15's default, rejects).
 
 ## 2. Word sense annotation

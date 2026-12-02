@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# VERSION 1.0.0
+# VERSION 1.1.0
 #
 # build-freeling.sh -- builds FreeLing Multilingual from this repository's
 # own source, installs it into /opt/freeling-multilingual (every language
@@ -40,6 +40,8 @@ mkdir -p "$work"
 mkdir -p "$prefix"
 find "$prefix" -mindepth 1 \( -type f -o -type l \) | sort > "$work/before.txt"
 
+# PORTABLE=ON: no -march=native, so the package runs on any processor of its
+# architecture, not only on one like the machine that built it.
 # CMake 4 refuses the bundled dynet's cmake_minimum_required(2.8); GCC 15
 # and later diagnose errors in templates that are never instantiated;
 # libfoma is K&R C, which C23 (GCC 15's default) rejects.
@@ -49,6 +51,7 @@ cmake -S "$repo" -B "$work/build" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="$prefix" \
     -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+    -DPORTABLE=ON \
     -DCMAKE_CXX_FLAGS="-Wno-template-body" \
     -DCMAKE_C_FLAGS="-std=gnu17" \
     "${langs[@]}"
@@ -74,19 +77,36 @@ own="$(grep -E '/lib/(freeling-multilingual/)?[^/]*\.so' "$work/new.txt" | xargs
 needed="$(grep -v '/share/' "$work/new.txt" | while read -r f; do
         [ -f "$f" ] && [ ! -L "$f" ] && file -b "$f" | grep -q '^ELF' && readelf -d "$f"
     done | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort -u)"
+# The package that holds a library, tried under every name the library has:
+# the path ldconfig gives, its real path, and each with /usr added or taken
+# away (on merged-/usr systems such as Debian 12, a package may record
+# /lib/... while the file's real path is /usr/lib/...).
+owner_of() {
+    local p cands=()
+    for p in "$1" "$(realpath "$1")"; do
+        cands+=("$p")
+        case "$p" in
+            /usr/*) cands+=("${p#/usr}") ;;
+            *) cands+=("/usr$p") ;;
+        esac
+    done
+    for p in "${cands[@]}"; do
+        if command -v pacman >/dev/null 2>&1 && pacman -Qoq "$p" >/dev/null 2>&1; then
+            pacman -Qoq "$p"; return 0
+        elif command -v rpm >/dev/null 2>&1 && rpm -qf "$p" >/dev/null 2>&1; then
+            rpm -qf --qf '%{NAME}\n' "$p" | head -1; return 0
+        elif command -v dpkg >/dev/null 2>&1 && dpkg -S "$p" >/dev/null 2>&1; then
+            dpkg -S "$p" | head -1 | cut -d: -f1; return 0
+        fi
+    done
+    return 1
+}
 : > "$repo/pkgdeps.txt"
 for lib in $needed; do
     grep -qx "$lib" <<<"$own" && continue
     path="$(ldconfig -p | awk -v l="$lib" '$1 == l {print $NF; exit}')"
     [ -n "$path" ] || { echo "no system library for $lib" >&2; exit 1; }
-    path="$(realpath "$path")"
-    if command -v pacman >/dev/null 2>&1; then
-        pacman -Qoq "$path"
-    elif command -v rpm >/dev/null 2>&1 && rpm -qf "$path" >/dev/null 2>&1; then
-        rpm -qf --qf '%{NAME}\n' "$path"
-    else
-        dpkg -S "$path" 2>/dev/null | head -1 | cut -d: -f1
-    fi
+    owner_of "$path" || { echo "no package holds $path" >&2; exit 1; }
 done | sort -u >> "$repo/pkgdeps.txt"
 echo "dependencies:"
 sed 's/^/  /' "$repo/pkgdeps.txt"

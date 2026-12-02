@@ -44,7 +44,7 @@ def main():
         "name": "freeling-multilingual",
         "arch": os.environ.get("NFPM_ARCH", "amd64"),
         "platform": "linux",
-        "version": "4.2",
+        "version": "4.2.99",  # FreeLing's development source after 4.2 (its CMake says 4.3_devel)
         "release": release,
         "section": "science",
         "priority": "optional",

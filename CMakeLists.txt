@@ -11,6 +11,9 @@ endif()
 
 project(FreeLing)
 set(VERSION "4.3_devel") 
+# FreeLing Multilingual: PORTABLE=ON builds code that runs on any processor
+# of the target architecture (no -march=native), as packages need
+option(PORTABLE "Build without -march=native, for packages meant for other machines" OFF)
 set(PACKAGE_STRING "\"${CMAKE_PROJECT_NAME} ${VERSION}\"")
 set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/lib") # Needed to find libraries if not installed in system path
 
