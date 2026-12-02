@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# VERSION 1.0.0
+# VERSION 1.1.0
 #
 # make-nfpm-config.py -- writes the nfpm configuration of the FreeLing
 # Multilingual package from what build-freeling.sh left in the repository
@@ -13,6 +13,8 @@
 # have names of their own. EXTRA_DEPENDS (space-separated) adds packages
 # that no library dependency shows: the en_US.UTF-8 locale, in which
 # FreeLing's "default" locale runs (glibc-langpack-en, locales).
+# NFPM_ARCH names the machine as nfpm does (amd64, the default, or arm64);
+# nfpm turns it into each format's own name (x86_64, aarch64).
 #
 # Everything goes into /opt/freeling-multilingual, which the package owns.
 # Nothing is put in /usr or /usr/local, so the package can be installed
@@ -26,7 +28,7 @@ import os
 import sys
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 PREFIX = "opt/freeling-multilingual"
 
 
@@ -40,7 +42,7 @@ def main():
     contents = [{"src": "./" + str(root / PREFIX), "dst": "/" + PREFIX, "type": "tree"}]
     conf = {
         "name": "freeling-multilingual",
-        "arch": "amd64",
+        "arch": os.environ.get("NFPM_ARCH", "amd64"),
         "platform": "linux",
         "version": "4.2",
         "release": release,

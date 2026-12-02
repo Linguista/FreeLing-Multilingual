@@ -37,17 +37,23 @@ With these, `el diez de diciembre` is `diez` (tagged as a number, lemma `diez`),
 
 Packages are attached to each [release](https://github.com/Linguista/FreeLing-Multilingual/releases):
 
+Every Linux package is built for both x86-64 and 64-bit ARM (aarch64); in the names below, ARCH is `x86_64` or `aarch64` for the RPM packages and tarballs, and `amd64` or `arm64` for the Debian and Ubuntu packages.
+
 | System | File |
 |---|---|
-| Fedora 43, 44, 45 | `freeling-multilingual.fcNN.x86_64.rpm` |
-| openSUSE Tumbleweed | `freeling-multilingual.opensuse-tumbleweed.x86_64.rpm` |
-| Debian 13 | `freeling-multilingual_debian13_amd64.deb` |
-| Ubuntu 24.04, 26.04 | `freeling-multilingual_ubuntuNN.04_amd64.deb` |
-| Arch Linux | `freeling-multilingual-x86_64.pkg.tar.zst` |
-| Any other Linux (x86-64) | `freeling-multilingual-linux-x86_64.tar.gz`, to unpack anywhere |
+| Fedora 43, 44, 45 | `freeling-multilingual.fcNN.ARCH.rpm` |
+| Red Hat Enterprise Linux 9 and 10, and AlmaLinux, Rocky Linux and Oracle Linux 9 and 10 | `freeling-multilingual.el9.ARCH.rpm`, `freeling-multilingual.el10.ARCH.rpm` |
+| openSUSE Tumbleweed | `freeling-multilingual.opensuse-tumbleweed.ARCH.rpm` |
+| openSUSE Leap 16 | `freeling-multilingual.opensuse-leap16.ARCH.rpm` |
+| Debian 12, 13 | `freeling-multilingual_debianNN_ARCH.deb` |
+| Ubuntu 22.04, 24.04, 26.04, and the systems built on them (Linux Mint, Pop!_OS and others) | `freeling-multilingual_ubuntuNN.04_ARCH.deb` |
+| Arch Linux (x86-64) | `freeling-multilingual-x86_64.pkg.tar.zst` |
+| Any other Linux | `freeling-multilingual-linux-ARCH.tar.gz`, to unpack anywhere |
 | macOS, Apple silicon | `freeling-multilingual-macos-arm64.tar.gz` |
 | macOS, Intel | `freeling-multilingual-macos-x86_64.tar.gz` |
 | Windows, x86-64 | `freeling-multilingual-windows-x86_64.zip` |
+
+The generic Linux tarball needs the GNU C library 2.34 or later. Systems built on the musl C library (Alpine Linux) are not covered: FreeLing works in named UTF-8 locales, and the C++ library on musl supports only the C locale.
 
 Everything is installed into `/opt/freeling-multilingual` (on Windows, the folder you unpack), with its own copies of the ICU and Boost libraries it was built against, so that a system upgrade cannot break it and it can live beside any other FreeLing on the same machine. The programs are in `/opt/freeling-multilingual/bin`:
 
