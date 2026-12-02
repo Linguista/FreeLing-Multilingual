@@ -35,6 +35,7 @@
 //    Class for the feature extractor.
 //////////////////////////////////////////////////////////////////
 
+#include <cmath>
 #include <string>
 #include <cstdlib> // abs
 #include <ctime>

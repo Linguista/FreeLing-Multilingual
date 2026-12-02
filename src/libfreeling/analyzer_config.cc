@@ -145,6 +145,7 @@ namespace freeling {
   
   analyzer_config_options::analyzer_config_options() {
     MACO_ProbabilityThreshold = 0.001;
+    MACO_NumbersLemma = L"value";
     TAGGER_RelaxMaxIter = 500;
     TAGGER_RelaxScaleFactor = 67;
     TAGGER_RelaxEpsilon = 0.001;
@@ -163,6 +164,7 @@ namespace freeling {
     sout << L"SPLIT_SplitterFile: " << SPLIT_SplitterFile << endl;
     sout << L"MACO_Decimal: " << MACO_Decimal << endl;
     sout << L"MACO_Thousand: " << MACO_Thousand << endl;
+    sout << L"MACO_NumbersLemma: " << MACO_NumbersLemma << endl;
     sout << L"MACO_UserMapFile: " << MACO_UserMapFile << endl;
     sout << L"MACO_LocutionsFile: " << MACO_LocutionsFile  << endl;
     sout << L"MACO_QuantitiesFile: " << MACO_QuantitiesFile << endl;
@@ -289,6 +291,7 @@ namespace freeling {
       ("noner","Do not perform NE recognition")
       ("dec",po::wvalue<std::wstring>(&config_opt.MACO_Decimal),"Decimal point character")
       ("thou",po::wvalue<std::wstring>(&config_opt.MACO_Thousand),"Thousand point character")
+      ("numlemma",po::wvalue<std::wstring>(&config_opt.MACO_NumbersLemma),"Lemma of a number: value (its numeric value, the default) or form (the word itself, lowercased)")
       ("fmap,M",po::wvalue<std::wstring>(&config_opt.MACO_UserMapFile),"User-map file")
       ("floc,L",po::wvalue<std::wstring>(&config_opt.MACO_LocutionsFile),"Multiwords file")
       ("fqty,Q",po::wvalue<std::wstring>(&config_opt.MACO_QuantitiesFile),"Quantities file")
@@ -348,6 +351,7 @@ namespace freeling {
       ("NERecognition",po::wvalue<bool>(&invoke_opt.MACO_NERecognition)->default_value(false),"Perform NE recognition")
       ("DecimalPoint",po::wvalue<std::wstring>(&config_opt.MACO_Decimal),"Decimal point character")
       ("ThousandPoint",po::wvalue<std::wstring>(&config_opt.MACO_Thousand),"Thousand point character")
+      ("NumbersLemma",po::wvalue<std::wstring>(&config_opt.MACO_NumbersLemma),"Lemma of a number: value (its numeric value) or form (the word itself, lowercased)")
       ("UserMapFile",po::wvalue<std::wstring>(&config_opt.MACO_UserMapFile),"User mapping file")
       ("LocutionsFile",po::wvalue<std::wstring>(&config_opt.MACO_LocutionsFile),"Multiwords file")
       ("QuantitiesFile",po::wvalue<std::wstring>(&config_opt.MACO_QuantitiesFile),"Quantities file")

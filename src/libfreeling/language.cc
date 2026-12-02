@@ -192,6 +192,8 @@ namespace freeling {
     locked_analysis=false; 
     locked_multiwords=false; 
     ambiguous_mw=false;
+    tag_prob=-1;
+    mw_prob=0.5;
     position=-1;
     start=-1;
     finish=-1;
@@ -206,6 +208,8 @@ namespace freeling {
     locked_analysis=false; 
     locked_multiwords=false; 
     ambiguous_mw=false;
+    tag_prob=-1;
+    mw_prob=0.5;
     position=-1;
     start=-1;
     finish=-1;
@@ -222,6 +226,8 @@ namespace freeling {
     locked_analysis=false; 
     locked_multiwords=false; 
     ambiguous_mw=false;
+    tag_prob=-1;
+    mw_prob=0.5;
     position=-1;
   }
   /// Create a new multiword, including given words, and with given analysis list.
@@ -242,6 +248,8 @@ namespace freeling {
     locked_analysis=false; 
     locked_multiwords=false; 
     ambiguous_mw=false;
+    tag_prob=-1;
+    mw_prob=0.5;
     position=-1;
   }
 
@@ -258,6 +266,8 @@ namespace freeling {
     alternatives=w.alternatives;
     copy_analysis(w);
     ambiguous_mw=w.ambiguous_mw;
+    tag_prob=w.tag_prob;
+    mw_prob=w.mw_prob;
     position=w.position;
   }
 
@@ -402,6 +412,16 @@ namespace freeling {
   int word::get_n_words_mw() const {return(multiword.size());}
   /// Get list of words in compound.
   const list<word>& word::get_words_mw() const {return(multiword);}
+  /// Get the weight given to an ambiguous multiword being one word.
+  double word::get_mw_prob() const {return(mw_prob);}
+  /// Set the weight given to an ambiguous multiword being one word.
+  void word::set_mw_prob(double p) {mw_prob=p;}
+  /// Get list of words in compound (to annotate them).
+  list<word>& word::get_words_mw() {return(multiword);}
+  /// Get the probability the tagger gives the selected tag in its sentence.
+  double word::get_tag_prob() const {return(tag_prob);}
+  /// Set the probability the tagger gives the selected tag in its sentence.
+  void word::set_tag_prob(double p) {tag_prob=p;}
   /// Get word form.
   const wstring& word::get_form() const {return(form);}
   /// Get word form, lowercased.

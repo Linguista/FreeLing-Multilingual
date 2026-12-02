@@ -263,6 +263,14 @@ namespace freeling {
         annotate_word(*k);
     }
 
+    // if the word is a multiword marked ambiguous, the tagger may take it
+    // apart: assign probabilities to the words it was made from as well.
+    if (w.is_multiword() and w.is_ambiguous_mw()) {
+      list<word> & cw=w.get_words_mw();
+      for (list<word>::iterator k=cw.begin(); k!=cw.end(); k++) 
+        annotate_word(*k);
+    }
+
     // record this word was analyzed by this module
     w.set_analyzed_by(word::PROBABILITIES);    
   }

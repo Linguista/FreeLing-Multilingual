@@ -65,8 +65,8 @@ namespace freeling {
     // sort list of edges by source
     rels.sort(util::ascending_first<size_t,size_t>);
     // allocate space for graph tables
-    edges.reserve(rels.size());
-    first_edge.reserve(nv); num_edges.reserve(nv); out_coef.reserve(nv);
+    edges.resize(rels.size());
+    first_edge.resize(nv); num_edges.resize(nv); out_coef.resize(nv);
 
     // fill CSR tables
     size_t n=0;

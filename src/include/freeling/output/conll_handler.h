@@ -65,6 +65,7 @@ namespace freeling {
     protected:
       typedef enum {ID, SPAN_BEGIN, SPAN_END, FORM, LEMMA, TAG, SHORT_TAG, MSD, 
                     NEC, SENSE, ALL_SENSES, SYNTAX, DEPHEAD, DEPREL, COREF, SRL,
+                    LEX_PROB, TAG_PROB,
                     NO_FIELD} ConllColumns;
 
       // given a position, find out which field is stored there

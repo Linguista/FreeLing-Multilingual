@@ -83,6 +83,9 @@ namespace freeling {
        std::wstring SPLIT_SplitterFile;
        /// Morphological analyzer options
        std::wstring MACO_Decimal, MACO_Thousand;
+       /// Lemma of a word the numbers module reads: "value" (its numeric
+       /// value, the default) or "form" (the word itself, lowercased)
+       std::wstring MACO_NumbersLemma;
        std::wstring MACO_UserMapFile, MACO_LocutionsFile,   MACO_QuantitiesFile,
          MACO_AffixFile,   MACO_ProbabilityFile, MACO_DictionaryFile, 
          MACO_NPDataFile,  MACO_PunctuationFile, MACO_CompoundFile;

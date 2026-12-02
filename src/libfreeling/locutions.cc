@@ -360,6 +360,7 @@ namespace freeling {
     list<analysis> la;
     bool valid=false;
     bool ambiguous=false;
+    double mwprob=0.5;
 
     // Setting the analysis for the multiword
   
@@ -382,7 +383,15 @@ namespace freeling {
         wstring tags=mw_data->second.substr(0,p);
         list<wstring> ldata = util::wstring2list(tags,L"#");
         wstring amb=mw_data->second.substr(p+1);
-        ambiguous = ambiguous or (amb==L"A");
+        // "A": ambiguous, the tagger decides. "A:0.9": ambiguous, and the
+        // multiword reading is given that weight (0.5, no preference, if absent)
+        if (amb==L"A" or amb.find(L"A:")==0) {
+          double pr=0.5;
+          if (amb.size()>2) pr=util::wstring2double(amb.substr(2));
+          if (pr<=0.0 or pr>=1.0) ERROR_CRASH(L"Invalid weight in ambiguous locution entry (must be above 0 and below 1): "+form+L" "+amb);
+          if (not ambiguous or pr>mwprob) mwprob=pr;
+          ambiguous=true;
+        }
 
         TRACE(4,L"   found entry  ("+tags+L")");
       
@@ -456,6 +465,7 @@ namespace freeling {
 
     st->mw_analysis = la;
     st->mw_ambiguous = ambiguous;
+    st->mw_prob = mwprob;
     return(valid);
   }
 
@@ -469,6 +479,7 @@ namespace freeling {
 
     i->set_analysis(st->mw_analysis);
     i->set_ambiguous_mw(st->mw_ambiguous);
+    i->set_mw_prob(st->mw_prob);
     TRACE(3,L"Analysis set to: ("+i->get_lemma()+L","+i->get_tag()+L") "+(st->mw_ambiguous?L"[A]":L"[I]"));
 
     // record this word was analyzed by this module

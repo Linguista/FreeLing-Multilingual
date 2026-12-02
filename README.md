@@ -1,4 +1,66 @@
-# FreeLing
-FreeLing project source code
+# FreeLing Multilingual
 
-You'll find more information about this project at [FreeLing web page](http://nlp.cs.upc.edu/freeling) 
+FreeLing Multilingual is a fork of [FreeLing](https://github.com/TALP-UPC/FreeLing), the open-source language analysis tool suite developed by the TALP Research Center of the Universitat Politècnica de Catalunya. FreeLing is the work of Lluís Padró and of everyone who has contributed to it over the years; all credit for it is theirs, and you will find much more about it on the [FreeLing web page](http://nlp.cs.upc.edu/freeling).
+
+This fork follows FreeLing's own development closely. It adds only a small number of fixes and additions that its maintainer needed in corpus work, and it provides ready-made packages for many platforms. Every change is described in [CHANGES-MULTILINGUAL.md](CHANGES-MULTILINGUAL.md), and each is offered with gratitude to the FreeLing maintainers, who are most welcome to take any of it upstream.
+
+## What is different from FreeLing
+
+- **It builds with current compilers** (GCC 14 and 15, recent Clang, CMake 4), and **on Windows with GCC** (MSYS2's UCRT64 toolchain).
+- **Word sense annotation no longer aborts** where assertions are enabled.
+- **Multiwords marked ambiguous are decided by the tagger.** The `A` flag of the multiword files is now used, and it may carry a weight (`A:0.9`).
+- **Tag probabilities in the CoNLL output**: two optional columns, `LEX_PROB` (the probability of the selected reading among the readings of the word) and `TAG_PROB` (the probability the tagger gives the selected tag in its sentence).
+- **A number's lemma can be the word itself.** A new option, `NumbersLemma=form` in a config file or `--numlemma form` on the command line, keeps the form of a number written in words as its lemma (`diez`, `veintitrés`) instead of its numeric value (`10`, `23`). The default, `value`, behaves exactly as FreeLing always has.
+- **FreeLing Old parses.** The config of the Old Spanish variant (`es-old.cfg`) names the parser's files where FreeLing has them.
+- **No Chilean Spanish variant (`es-cl`).** Chilean Spanish is served by a separate, much larger project, [FreeLing for Chilean Spanish](https://github.com/Linguista/FreeLing-es_CL-2027), which is the recommended tool for it. Every other language and variant of FreeLing is here.
+
+Nothing else changes: FreeLing's languages, data, models, programs, options and output formats are FreeLing's own.
+
+### Dates and numbers
+
+FreeLing's date recognizer joins expressions such as `el diez de diciembre`, `el lunes pasado` or `a las ocho y media` into a single token whose lemma is a date code (`[??:10/12/??:??.??:??]`). This is very useful for information extraction, but in corpus work it hides the words themselves: `diciembre` and `lunes` no longer appear as lemmas. For corpus work we suggest:
+
+```
+analyze -f es.cfg --nodate --numlemma form
+```
+
+or, in a config file:
+
+```
+DatesDetection=no
+NumbersLemma=form
+```
+
+With these, `el diez de diciembre` is `diez` (tagged as a number, lemma `diez`), `de` and `diciembre` (a noun, lemma `diciembre`).
+
+## Installing
+
+Packages are attached to each [release](https://github.com/Linguista/FreeLing-Multilingual/releases):
+
+| System | File |
+|---|---|
+| Fedora 43, 44, 45 | `freeling-multilingual.fcNN.x86_64.rpm` |
+| openSUSE Tumbleweed | `freeling-multilingual.opensuse-tumbleweed.x86_64.rpm` |
+| Debian 13 | `freeling-multilingual_debian13_amd64.deb` |
+| Ubuntu 24.04, 26.04 | `freeling-multilingual_ubuntuNN.04_amd64.deb` |
+| Arch Linux | `freeling-multilingual-x86_64.pkg.tar.zst` |
+| Any other Linux (x86-64) | `freeling-multilingual-linux-x86_64.tar.gz`, to unpack anywhere |
+| macOS, Apple silicon | `freeling-multilingual-macos-arm64.tar.gz` |
+| macOS, Intel | `freeling-multilingual-macos-x86_64.tar.gz` |
+| Windows, x86-64 | `freeling-multilingual-windows-x86_64.zip` |
+
+Everything is installed into `/opt/freeling-multilingual` (on Windows, the folder you unpack), with its own copies of the ICU and Boost libraries it was built against, so that a system upgrade cannot break it and it can live beside any other FreeLing on the same machine. The programs are in `/opt/freeling-multilingual/bin`:
+
+```
+echo "Los gatos duermen." | /opt/freeling-multilingual/bin/analyze -f es.cfg
+```
+
+On Windows, use `bin\analyze.bat` in the unpacked folder.
+
+## Building from source
+
+The source builds as FreeLing does (see `INSTALL`). The packaging scripts in `packaging/` and the workflow in `.github/workflows/packages.yml` show the exact steps and options used for each platform.
+
+## License
+
+FreeLing is distributed under the GNU Affero General Public License, version 3 or later (see `COPYING`), and so is this fork.

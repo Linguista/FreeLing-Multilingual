@@ -162,6 +162,20 @@ namespace freeling {
     /// compute possible emission states for each word in sentence.
     std::list<emission_states> FindStates(const sentence &) const;
 
+    /// tag one sentence (Viterbi); with the second argument, also store in each
+    /// word the probability of its selected tag in the sentence (forward-backward)
+    void tag_sentence(sentence &, const analyzer_invoke_options &, bool) const;
+    /// for each word, the probability of each of its short tags given the whole
+    /// sentence, from the states FindStates gave (empty if it cannot be computed)
+    std::vector<std::map<std::wstring,double> > TagPosteriors(const sentence &, const std::list<emission_states> &) const;
+    /// how well the best tag sequence fits the sentence, leaving out the
+    /// probabilities of the words themselves, so that two ways of dividing
+    /// the same text into words can be compared
+    double SegmentationScore_log(const sentence &) const;
+    /// decide, for each multiword marked ambiguous (A), whether it stays one
+    /// word or is taken apart into the words it was made from
+    void resolve_ambiguous_mw(sentence &, const analyzer_invoke_options &) const;
+
   public:
     /// Constructor
     hmm_tagger(const analyzer_config &opt);

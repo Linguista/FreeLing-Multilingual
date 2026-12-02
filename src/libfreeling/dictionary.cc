@@ -37,6 +37,14 @@
 
 using namespace std;
 
+#if defined __MINGW32__
+#include <unicode/uchar.h>
+static inline wint_t freeling_towlower(wint_t c) { return (wint_t) u_tolower((UChar32) c); }
+static inline wint_t freeling_towupper(wint_t c) { return (wint_t) u_toupper((UChar32) c); }
+#define towlower freeling_towlower
+#define towupper freeling_towupper
+#endif
+
 namespace freeling {
 
 #define MOD_TRACENAME L"DICTIONARY"

@@ -463,6 +463,21 @@ void input_conll::add_field_content(const wstring &field, const wstring &val, in
     break;
   }
 
+  case LEX_PROB: {
+    if (w.empty()) {
+      analysis a;
+      w.add_analysis(a);
+      w.select_all_analysis();
+    }
+    w.begin()->set_prob(util::wstring2double(val));
+    break;
+  }
+
+  case TAG_PROB: {
+    w.set_tag_prob(util::wstring2double(val));
+    break;
+  }
+
   case SENSE: {
     // WSD parsing column present
     list<pair<wstring, double> > sns;

@@ -152,6 +152,7 @@ namespace freeling {
           i->set_span(p,f);
           p = f;  
           i->user=w->user;
+          i->set_tag_prob(w->get_tag_prob());
         
           TRACE(2,L"  Inserting "+i->get_form()+L". span=("+util::int2wstring(i->get_span_start())+L","+util::int2wstring(i->get_span_finish())+L")");
           for (int k=0; k<se.num_kbest(); ++k)  // mark the analysis as selected in all kbest PoS sequences

@@ -160,7 +160,9 @@ const map<wstring,conll_handler::ConllColumns> conll_handler::ValidFields = { {L
                                                               {L"DEPHEAD",DEPHEAD},
                                                               {L"DEPREL",DEPREL},
                                                               {L"COREF",COREF},
-                                                              {L"SRL",SRL} };
+                                                              {L"SRL",SRL},
+                                                              {L"LEX_PROB",LEX_PROB},
+                                                              {L"TAG_PROB",TAG_PROB} };
 
 ///----------------------------------------------------------
 /// constructor (with default fields)

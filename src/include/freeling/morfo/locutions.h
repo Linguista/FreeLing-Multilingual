@@ -55,6 +55,8 @@ namespace freeling {
     std::list<analysis> mw_analysis;
     /// segmentantion ambiguity status of the multiword
     bool mw_ambiguous;
+    /// for an ambiguous multiword, the weight given to its being one word
+    double mw_prob;
   };
 
   ////////////////////////////////////////////////////////////////

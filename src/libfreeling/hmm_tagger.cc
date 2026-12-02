@@ -29,6 +29,8 @@
 #include <fstream>
 #include <sstream>
 #include <math.h>
+#include <vector>
+#include <limits>
 
 #include "freeling/morfo/configfile.h"
 #include "freeling/morfo/hmm_tagger.h"
@@ -628,7 +630,7 @@ namespace freeling {
   ///  Disambiguate given sentences with provided options  
   ///////////////////////////////////////////////////////////////  
 
-  void hmm_tagger::annotate(sentence &se, const analyzer_invoke_options &opt) const {
+  void hmm_tagger::tag_sentence(sentence &se, const analyzer_invoke_options &opt, bool posteriors) const {
     list<emission_states> lemm;
     list<emission_states>::iterator emms,emmsant;
     emission_states::iterator k,kant;
@@ -647,6 +649,11 @@ namespace freeling {
   
     // Compute possible emission states for each word
     lemm=FindStates(se);
+
+    // probability of each tag of each word given the whole sentence. Computed
+    // here, while every reading is still selected.
+    vector<map<wstring,double> > post;
+    if (posteriors) post=TagPosteriors(se,lemm);
   
     // initialitation (first observation in sequence)
     w=se.begin();
@@ -766,7 +773,226 @@ namespace freeling {
       }
     }
 
+    // store in each word the probability of the tag selected for it
+    if (posteriors) {
+      t=0;
+      for (w=se.begin(); w!=se.end(); w++,t++) {
+        w->set_tag_prob(-1);
+        if (t<(int)post.size() and w->selected_begin()!=w->selected_end()) {
+          map<wstring,double>::const_iterator pp=post[t].find(Tags->get_short_tag(w->get_tag()));
+          if (pp!=post[t].end()) w->set_tag_prob(pp->second);
+        }
+      }
+    }
+
     TRACE(3,L"sentence analyzed"); 
+  }
+
+
+  ///////////////////////////////////////////////////////////////  
+  ///  Disambiguate given sentence: first decide which ambiguous
+  ///  multiwords stay one word, then tag, and store in each word the
+  ///  probability of the tag selected for it.
+  ///////////////////////////////////////////////////////////////  
+
+  void hmm_tagger::annotate(sentence &se, const analyzer_invoke_options &opt) const {
+    resolve_ambiguous_mw(se,opt);
+    tag_sentence(se,opt,true);
+  }
+
+
+  ///////////////////////////////////////////////////////////////  
+  ///  log(exp(a)+exp(b)), with -infinity as log(0)
+  ///////////////////////////////////////////////////////////////  
+
+  static inline double log_add(double a, double b) {
+    if (a==-numeric_limits<double>::infinity()) return b;
+    if (b==-numeric_limits<double>::infinity()) return a;
+    return (a>b ? a+log1p(exp(b-a)) : b+log1p(exp(a-b)));
+  }
+
+
+  ///////////////////////////////////////////////////////////////  
+  ///  Forward-backward over the same states and probabilities the
+  ///  Viterbi search uses. Returns, for each word, the probability
+  ///  of each of its short tags given the whole sentence. Returns
+  ///  an empty vector if the sentence has no path with probability
+  ///  above zero.
+  ///////////////////////////////////////////////////////////////  
+
+  vector<map<wstring,double> > hmm_tagger::TagPosteriors(const sentence &se, const list<emission_states> &lemm) const {
+
+    const double NEG=-numeric_limits<double>::infinity();
+    size_t n=se.size();
+    vector<map<wstring,double> > post;
+    if (n==0 or lemm.size()!=n) return post;
+
+    // states and words by position
+    vector<vector<bigram> > st(n);
+    vector<sentence::const_iterator> wd(n);
+    size_t t=0;
+    sentence::const_iterator w=se.begin();
+    for (list<emission_states>::const_iterator e=lemm.begin(); e!=lemm.end(); e++,w++,t++) {
+      st[t].assign(e->begin(),e->end());
+      wd[t]=w;
+    }
+
+    // emission and transition (log) probabilities
+    vector<vector<double> > emm(n);
+    for (t=0; t<n; t++) {
+      emm[t].resize(st[t].size());
+      for (size_t k=0; k<st[t].size(); k++) emm[t][k]=ProbB_log(st[t][k],*wd[t]);
+    }
+    // tr[t][j][k]: from state j of word t-1 to state k of word t
+    vector<vector<vector<double> > > tr(n);
+    for (t=1; t<n; t++) {
+      tr[t].assign(st[t-1].size(), vector<double>(st[t].size(),NEG));
+      for (size_t j=0; j<st[t-1].size(); j++)
+        for (size_t k=0; k<st[t].size(); k++)
+          if (st[t-1][j].second==st[t][k].first)
+            tr[t][j][k]=ProbA_log(st[t-1][j],st[t][k],wd[t]);
+    }
+
+    // forward
+    vector<vector<double> > alpha(n), beta(n);
+    alpha[0].resize(st[0].size());
+    for (size_t k=0; k<st[0].size(); k++) alpha[0][k]=ProbPi_log(st[0][k])+emm[0][k];
+    for (t=1; t<n; t++) {
+      alpha[t].assign(st[t].size(),NEG);
+      for (size_t k=0; k<st[t].size(); k++) {
+        double s=NEG;
+        for (size_t j=0; j<st[t-1].size(); j++)
+          if (tr[t][j][k]!=NEG) s=log_add(s,alpha[t-1][j]+tr[t][j][k]);
+        alpha[t][k]=(s==NEG ? NEG : s+emm[t][k]);
+      }
+    }
+    double z=NEG;
+    for (size_t k=0; k<st[n-1].size(); k++) z=log_add(z,alpha[n-1][k]);
+    if (z==NEG or z!=z) return post;
+
+    // backward
+    beta[n-1].assign(st[n-1].size(),0.0);
+    for (t=n-1; t>0; t--) {
+      beta[t-1].assign(st[t-1].size(),NEG);
+      for (size_t j=0; j<st[t-1].size(); j++) {
+        double s=NEG;
+        for (size_t k=0; k<st[t].size(); k++)
+          if (tr[t][j][k]!=NEG) s=log_add(s,tr[t][j][k]+emm[t][k]+beta[t][k]);
+        beta[t-1][j]=s;
+      }
+    }
+
+    // probability of each short tag of each word
+    post.resize(n);
+    for (t=0; t<n; t++) {
+      for (size_t k=0; k<st[t].size(); k++) {
+        double lp=alpha[t][k]+beta[t][k]-z;
+        if (lp==NEG or lp!=lp) continue;
+        post[t][st[t][k].second]+=exp(lp);
+      }
+      for (map<wstring,double>::iterator p=post[t].begin(); p!=post[t].end(); p++) {
+        if (p->second>1.0) p->second=1.0;
+        if (p->second<0.0) p->second=0.0;
+      }
+    }
+    return post;
+  }
+
+
+  ///////////////////////////////////////////////////////////////  
+  ///  Given an *annotated* sentence, the (log) probability of its
+  ///  best tag sequence without the probabilities of the words
+  ///  themselves: transitions, and P(tag|word)/P(tag) for each
+  ///  word. P(word) is left out because it is a constant when the
+  ///  words are given, and would otherwise decide by itself between
+  ///  one multiword and the words it is made from.
+  ///////////////////////////////////////////////////////////////  
+
+  double hmm_tagger::SegmentationScore_log(const sentence &se) const {
+    double p=SequenceProb_log(se,0);
+    map<wstring,double>::const_iterator k;
+    for (sentence::const_iterator w=se.begin(); w!=se.end(); w++) {
+      k=PWord.find(w->get_lc_form());
+      p -= (k==PWord.end() ? probUnobserved : k->second);
+    }
+    return p;
+  }
+
+
+  ///////////////////////////////////////////////////////////////  
+  ///  Multiwords marked ambiguous (A) in the multiword file may be
+  ///  one word or the words they are made from ("o sea" the
+  ///  reformulator, or "o" and "sea"). For each one, left to right,
+  ///  the sentence is tagged both ways and the way whose best tag
+  ///  sequence fits better is kept. A multiword is only taken apart
+  ///  if every word it was made from has readings.
+  ///////////////////////////////////////////////////////////////  
+
+  void hmm_tagger::resolve_ambiguous_mw(sentence &se, const analyzer_invoke_options &opt) const {
+
+    const double NEG=-numeric_limits<double>::infinity();
+    bool changes=false;
+    size_t pos=0;
+    sentence::iterator w=se.begin();
+    while (w!=se.end()) {
+
+      bool cand = w->is_multiword() and w->is_ambiguous_mw();
+      if (cand) {
+        const list<word> &cw=w->get_words_mw();
+        for (list<word>::const_iterator c=cw.begin(); c!=cw.end() and cand; c++)
+          cand = (c->get_n_analysis()>0);
+      }
+      if (not cand) { w++; pos++; continue; }
+
+      TRACE(3,L"Ambiguous multiword: "+w->get_form());
+
+      // the sentence with the multiword as one word
+      sentence sj(se);
+      tag_sentence(sj,opt,false);
+      double pj=SegmentationScore_log(sj);
+
+      // the sentence with the multiword taken apart
+      sentence ss;
+      size_t i=0;
+      for (sentence::const_iterator x=se.begin(); x!=se.end(); x++,i++) {
+        if (i==pos) {
+          const list<word> &cw=x->get_words_mw();
+          for (list<word>::const_iterator c=cw.begin(); c!=cw.end(); c++) ss.push_back(*c);
+        }
+        else ss.push_back(*x);
+      }
+      ss.rebuild_word_index();
+      tag_sentence(ss,opt,false);
+      double ps=SegmentationScore_log(ss);
+
+      TRACE(3,L"   as one word: "+util::double2wstring(pj)+L"; taken apart: "+util::double2wstring(ps));
+
+      // the weight the multiword file gives to its being one word
+      double pr=w->get_mw_prob();
+      if (pr<=0.0 or pr>=1.0) pr=0.5;
+      pj += log(pr);
+      ps += log(1.0-pr);
+
+      if (ps>pj and ps!=NEG and ps==ps) {
+        // take it apart in the sentence itself
+        list<word> cw=w->get_words_mw();
+        size_t nc=cw.size();
+        for (list<word>::iterator c=cw.begin(); c!=cw.end(); c++) {
+          c->user=w->user;
+          w=se.insert(w,*c);
+          w++;
+        }
+        w=se.erase(w);
+        pos+=nc;
+        changes=true;
+      }
+      else {
+        // it stays one word
+        w++; pos++;
+      }
+    }
+
+    if (changes) se.rebuild_word_index();
   }
 
 

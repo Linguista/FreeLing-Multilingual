@@ -26,6 +26,8 @@
 //
 ////////////////////////////////////////////////////////////////
 
+#include <map>
+#include <set>
 #include "freeling/morfo/traces.h"
 #include "freeling/morfo/maco.h"
 
@@ -54,6 +56,9 @@ namespace freeling {
 
     if (not opts.config_opt.MACO_UserMapFile.empty()) 
       user = new RE_map(opts.config_opt.MACO_UserMapFile);
+
+    if (opts.config_opt.MACO_NumbersLemma!=L"value" and opts.config_opt.MACO_NumbersLemma!=L"form")
+      ERROR_CRASH(L"NumbersLemma must be value or form, not '"+opts.config_opt.MACO_NumbersLemma+L"'");
 
     numb = new numbers(opts.config_opt.Lang,
                        opts.config_opt.MACO_Decimal, opts.config_opt.MACO_Thousand);
@@ -177,10 +182,29 @@ namespace freeling {
       TRACE(2,L"Sentence annotated by the user-map module.");
     }
 
+    // With NumbersLemma=form, the words the numbers module reads keep their
+    // own form, lowercased, as lemma instead of their numeric value. The
+    // numeric value is still what the dates and quantities modules read: it
+    // is replaced only after they have run (below). Here, the words the
+    // numbers module reads are noted, as the pair of their lowercased form
+    // and the numeric lemma it gives them.
+    bool numbers_as_form = (initial_options.config_opt.MACO_NumbersLemma==L"form");
+    map<wstring,wstring> number_lemmas;
+
     if (opt.MACO_NumbersDetection and numb!=NULL) { 
+      set<const word*> analyzed_before;
+      if (numbers_as_form) {
+        for (sentence::const_iterator w=s.begin(); w!=s.end(); w++)
+          if (w->get_n_analysis()>0) analyzed_before.insert(&(*w));
+      }
       // (Skipping number detection will affect dates and quantities modules)
       numb->analyze(s);    
       TRACE(2,L"Sentence annotated by the numbers module.");
+      if (numbers_as_form) {
+        for (sentence::const_iterator w=s.begin(); w!=s.end(); w++)
+          if (w->get_n_analysis()>0 and analyzed_before.find(&(*w))==analyzed_before.end())
+            number_lemmas[w->get_lc_form()] = w->get_lemma();
+      }
     }
 
     if (opt.MACO_PunctuationDetection and punt!=NULL) { 
@@ -213,6 +237,20 @@ namespace freeling {
     if (opt.MACO_QuantitiesDetection and quant!=NULL) {
       quant->analyze(s);    
       TRACE(2,L"Sentence annotated by the quantities module.");
+    }
+
+    // NumbersLemma=form: every word the numbers module read, and that no
+    // later module has made part of something else, gets its lowercased form
+    // as lemma (diez, veinte_y_tres) in place of its numeric value (10, 23).
+    // Its tag is unchanged.
+    if (numbers_as_form and not number_lemmas.empty()) {
+      for (sentence::iterator w=s.begin(); w!=s.end(); w++) {
+        map<wstring,wstring>::const_iterator nl=number_lemmas.find(w->get_lc_form());
+        if (nl==number_lemmas.end()) continue;
+        for (word::iterator a=w->analysis_begin(); a!=w->analysis_end(); a++)
+          if (a->get_lemma()==nl->second) a->set_lemma(w->get_lc_form());
+      }
+      TRACE(2,L"Number lemmas replaced by their forms.");
     }
 
     if (opt.MACO_ProbabilityAssignment and prob!=NULL) {

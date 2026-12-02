@@ -74,6 +74,14 @@ void setUtf8Mode(FILE* f, char const name[]) {
 
 using namespace std;
 
+#if defined __MINGW32__
+#include <unicode/uchar.h>
+static inline wint_t freeling_towlower(wint_t c) { return (wint_t) u_tolower((UChar32) c); }
+static inline wint_t freeling_towupper(wint_t c) { return (wint_t) u_toupper((UChar32) c); }
+#define towlower freeling_towlower
+#define towupper freeling_towupper
+#endif
+
 namespace freeling {
 
 #define MOD_TRACENAME L"UTIL"
@@ -117,16 +125,26 @@ namespace freeling {
     else lname=util::wstring2string(loc);
 
     std::ios_base::sync_with_stdio(false);
+#if defined __MINGW32__
+    wcin.imbue(current_locale);
+    wcout.imbue(current_locale);
+    wcerr.imbue(current_locale);
+#endif
 
     try
       {
         // create requested locale using libstdc++.
         // modify a basic "C" locale to use alphabetic functions from chosen locale.
+#if defined __MINGW32__
+        ::setlocale(LC_ALL, ".UTF-8");
+        current_locale = locale::classic();
+#else
         current_locale = locale(locale::classic(), lname.c_str(), locale::ctype);
+#endif
         // set locale as global, for all streams.
         locale::global(current_locale);
 
-	#if defined MACOSX
+	#if defined MACOSX || defined __MINGW32__
           current_locale = locale(current_locale, new std::codecvt_utf8<wchar_t>);
 	#endif        
 
@@ -143,7 +161,7 @@ namespace freeling {
                     + util::string2wstring(e.what()));
       }
     
-    #if defined WIN32 || defined WIN64
+    #if (defined WIN32 || defined WIN64) && !defined __MINGW32__
       setUtf8Mode(stdin, "stdin");
       setUtf8Mode(stdout, "stdout");
     #endif 

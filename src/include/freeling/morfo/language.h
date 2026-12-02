@@ -191,6 +191,12 @@ namespace freeling {
     std::list<word> multiword;
     /// whether the multiword presents segmentantion ambiguity (i.e. could not be a mw)
     bool ambiguous_mw;
+    /// for a multiword marked ambiguous, the weight given to its being one
+    /// word when the tagger decides (0.5: no preference)
+    double mw_prob;
+    /// probability the tagger gives the selected tag in its sentence
+    /// (posterior of the HMM); -1 when no tagger computed it
+    double tag_prob;
     /// alternative forms provided by orthographic or phonetic SED
     std::list<alternative> alternatives;
     /// token span
@@ -256,6 +262,16 @@ namespace freeling {
     int get_n_words_mw() const;
     /// get word objects that compound the multiword
     const std::list<word>& get_words_mw() const;
+    /// weight given to an ambiguous multiword being one word
+    double get_mw_prob() const;
+    /// set the weight given to an ambiguous multiword being one word
+    void set_mw_prob(double);
+    /// get word objects that compound the multiword (to annotate them)
+    std::list<word>& get_words_mw();
+    /// probability the tagger gives the selected tag in its sentence (-1: not computed)
+    double get_tag_prob() const;
+    /// set the probability the tagger gives the selected tag
+    void set_tag_prob(double);
     /// get word form
     const std::wstring& get_form() const;
     /// Get word form, lowercased.

@@ -1,0 +1,63 @@
+# Changes in FreeLing Multilingual
+
+FreeLing Multilingual is FreeLing's current source (the `master` branch of https://github.com/TALP-UPC/FreeLing) with the changes below. Each is described as a report to the FreeLing maintainers would describe it: what happens, why, and what was changed. They are offered with thanks for FreeLing, and the maintainers are warmly invited to take any of them upstream, in whole or in part.
+
+## 1. Building with current compilers
+
+- **Templates that are never instantiated.** GCC 14 reports two errors, and GCC 15 two warnings, in template code no program uses: treeler's `ConstantScores` assigns to a `const` member (`src/libtreeler/treeler/base/scores.h`), and the bundled Eigen calls `derived()` on a `Transpose` in `Transpositions.h`. The member is no longer `const`, and the Eigen line is the one Eigen 3.4.1 itself uses.
+- **`<cmath>`.** `src/libfreeling/coref/relaxcor/relaxcor_fex_dep.cc` now includes `<cmath>`, as the other files that use math functions already do.
+- Three more fixes are build options rather than changes to the source, and the packaging scripts pass them: `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` (CMake 4 refuses the bundled dynet's `cmake_minimum_required(2.8)`), `-Wno-template-body` (GCC 15), and `-std=gnu17` for C (libfoma is written in K&R C, which C23, GCC 15's default, rejects).
+
+## 2. Word sense annotation
+
+`src/libfreeling/csr_kb.cc` reserves room in four vectors (`edges`, `first_edge`, `num_edges`, `out_coef`) and then indexes them; `reserve()` leaves their size at zero, so wherever assertions are enabled the UKB annotation stops at once. The vectors are now resized instead.
+
+## 3. Windows with GCC (MSYS2's UCRT64 toolchain)
+
+Each of these takes effect only on Windows with GCC (under `__MINGW32__`, or in a Windows-only part of a `CMakeLists.txt`), so other platforms build exactly as before.
+
+| | Where | The change |
+|---|---|---|
+| a | `src/crfsuite/CMakeLists.txt` | crfsuite no longer defines `_MSC_VER`: with it, MinGW's headers give their inline functions ordinary definitions, and the library does not link (multiple definitions of `llabs`, `fabs` and others) |
+| b | crfsuite's `vecmath.h`, `arithmetic_sse_double.h`, `arithmetic_sse_float.h` | aligned memory through MinGW's `_aligned_malloc` and `_aligned_free`, since MinGW has no `posix_memalign` |
+| c | `src/libfreeling/CMakeLists.txt` | libfreeling also links ICU's i18n and data libraries under their Windows names (`ICU_IN_LIBRARY`, `ICU_DT_LIBRARY`), without which ICU's collator is not found |
+| d | `src/libfreeling/util.cc` | the locale: libstdc++ on MinGW knows only "C", so the C runtime is given the UTF-8 locale and the C++ locale stays "C" |
+| e | `src/libfreeling/util.cc` | the standard streams convert UTF-8 themselves, as on macOS, instead of the C runtime's wide mode (`_O_U8TEXT`), through which only Microsoft's streams write |
+| f | `src/libfreeling/util.cc`, `src/libfreeling/dictionary.cc` | upper and lower case through ICU (`u_tolower`, `u_toupper`): MinGW's C runtime changes the case of A to Z only, so a capitalized `Él` or `Ñuñoa` kept its capital when lowercased, and was not found in the dictionary |
+
+Two more are build options, used by the Windows job of the workflow: Boost linked dynamically (`-DBoost_USE_STATIC_LIBS=OFF`), and every symbol of each DLL exported (`-Wl,--export-all-symbols`).
+
+## 4. Multiwords marked ambiguous
+
+The multiword files can mark an entry as ambiguous (`A`, as opposed to `I`, invariable), meaning that the words may or may not form the multiword in a given sentence. The flag is read when the file is loaded, but it is not used afterwards, so every multiword is always joined: in Spanish, `a ver` would be one token both in "a ver, dime qué pasó" and in "voy a ver la película".
+
+Now the HMM tagger decides: for each multiword marked `A`, it compares the sentence with the multiword joined and with it taken apart, and keeps the one it finds more probable. The flag may carry a weight, the prior probability of the joined reading (`A:0.9`); a plain `A` is 0.5. Entries marked `I` are joined as before. (Files: `hmm_tagger.cc`, `hmm_tagger.h`, `language.cc`, `language.h`, `locutions.cc`, `locutions.h`, `probabilities.cc`.)
+
+## 5. Tag probabilities in the CoNLL output
+
+Two new CoNLL columns, which appear only when a column list asks for them (`--oconll FILE`, or the config's column list):
+
+- `LEX_PROB`: the probability of the selected reading among the readings of the word, out of context (what the probabilities module assigned);
+- `TAG_PROB`: the probability the tagger gives the selected tag in its sentence: the posterior of the HMM, computed with the forward-backward algorithm over the same states and probabilities the Viterbi search uses. `-` when no tagger computed it (the relax tagger, for instance).
+
+Both are read back by the CoNLL input. (Files: `hmm_tagger.cc`, `hmm_tagger.h`, `language.cc`, `language.h`, `conll_handler.cc`, `conll_handler.h`, `input_conll.cc`, `output_conll.cc`, `tagger.cc`.)
+
+## 6. The lemma of a number: `NumbersLemma`
+
+The numbers module gives a number written in words its numeric value as lemma (`diez` is `10`, `veintitrés` is `23`). That is right for information extraction, but in corpus work it is often the word that is wanted: a search for the lemma `diez` should find it.
+
+A new option chooses the lemma: `NumbersLemma=value` (the default, FreeLing's behavior) or `NumbersLemma=form` (the word itself, lowercased: `diez`, `veintitrés`, `veinte_y_tres`). On the command line: `--numlemma value|form`. Any other value stops the analyzer with a message. The numeric value is still what the dates and quantities modules read, so they work as before; the lemma is replaced only after they have run, and only for the words the numbers module read that no later module made part of something else. The tag is unchanged. (Files: `analyzer_config.cc`, `analyzer_config.h`, `maco.cc`.)
+
+Together with `--nodate` (`DatesDetection=no`), which FreeLing has always had, this keeps every word of a date as a word of its own: `el diez de diciembre` is `diez` (lemma `diez`), `de` and `diciembre` (lemma `diciembre`).
+
+## 7. FreeLing Old's parser
+
+`data/config/es-old.cfg` names its parser's files at `es/grammar-dep.dat` and `es/dep/dependences.dat`, where FreeLing has none, so asking FreeLing Old to parse (`--outlv dep`) stops with "Error opening file". The two lines now name the files `es.cfg` uses: `es/chunker/grammar-chunk.dat` and `es/dep_txala/dependences.dat`. Nothing else in FreeLing Old changes.
+
+## 8. No `es-cl` variant
+
+The Chilean Spanish variant (`data/es/es-cl`, `data/config/es-cl.cfg`) is not included. It was contributed to FreeLing in 2018 by the maintainer of this fork, and it has since grown into a separate project, [FreeLing for Chilean Spanish](https://github.com/Linguista/FreeLing-es_CL-2027), with a far larger dictionary, the full Chilean voseo paradigm, 19th-century and informal dictionaries, and tools for spoken corpora. For Chilean Spanish, that project is the one to use. The default list of variants no longer names `es/es-cl`.
+
+## 9. Packages
+
+`packaging/` and `.github/workflows/packages.yml` build, install and check packages for Fedora, openSUSE, Debian, Ubuntu, Arch Linux, a generic Linux tarball, macOS (Apple silicon and Intel) and Windows. Everything goes into `/opt/freeling-multilingual`, with FreeLing's own copies of the ICU and Boost libraries it was built against.

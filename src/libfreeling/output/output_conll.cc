@@ -341,6 +341,25 @@ wstring output_conll::compute_value(const sentence &s,
     break;
   } 
 
+  case LEX_PROB: {
+    // probability of the selected reading among the readings of the form,
+    // out of context (what the probabilities module assigned)
+    wstring lp=L"-";
+    if (not w.empty() and w.selected_begin(best)!=w.selected_end(best))
+      lp = util::double2wstring(w.selected_begin(best)->get_prob());
+    return lp;
+    break;
+  }
+
+  case TAG_PROB: {
+    // probability the tagger gives the selected tag in this sentence
+    // (posterior of the HMM); "-" when no tagger computed it
+    wstring tp=L"-";
+    if (w.get_tag_prob()>=0) tp = util::double2wstring(w.get_tag_prob());
+    return tp;
+    break;
+  }
+
   case SYNTAX: {
     // parse tree
     wstring cst=L"-";

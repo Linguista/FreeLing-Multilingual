@@ -71,7 +71,7 @@ MESSAGE(STATUS "Configuring languages: [${LANGUAGES}]")
 # see if a list of languages to install was specified
 if (NOT DEFINED VARIANTS)
    # just in case, will be ignored if ca/es are not to be installed
-   SET(VARIANTS "es/es-old;es/es-ar;es/es-cl;ca/balear;ca/valencia")      
+   SET(VARIANTS "es/es-old;es/es-ar;ca/balear;ca/valencia")      
 endif()
 MESSAGE(STATUS "Configuring variants: [${VARIANTS}]")
 
