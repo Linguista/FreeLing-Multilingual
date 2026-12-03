@@ -68,7 +68,7 @@ Data fingerprint: $fingerprint}"
 if ! rid="$(gh api "repos/$repo/releases/tags/$data_release" --jq .id 2>/dev/null)"; then
     echo "making the release $data_release"
     rid="$(gh api -X POST "repos/$repo/releases" -f tag_name="$data_release" -f name="FreeLing Multilingual: language data" \
-           -f body="$notes" -F make_latest=false --jq .id)"
+           -f body="$notes" -f make_latest=false --jq .id)"
 fi
 
 assets() {          # name<TAB>id<TAB>state of every asset of release id $1
@@ -104,7 +104,7 @@ while IFS=$'\t' read -r name id state; do
     fi
 done <<<"$(assets "$rid")"
 
-gh api -X PATCH "repos/$repo/releases/$rid" -f body="$notes" -F make_latest=false >/dev/null
+gh api -X PATCH "repos/$repo/releases/$rid" -f body="$notes" -f make_latest=false >/dev/null
 echo "notes of $data_release written (built for $tag${fingerprint:+, fingerprint $fingerprint})"
 
 # the data packages left on a program release, once every one is here
