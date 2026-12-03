@@ -1,5 +1,18 @@
 # FreeLing Multilingual
 
+[![release](https://img.shields.io/github/v/release/Linguista/FreeLing-Multilingual?label=release)](https://github.com/Linguista/FreeLing-Multilingual/releases/latest)
+[![Build FreeLing Multilingual packages](https://github.com/Linguista/FreeLing-Multilingual/actions/workflows/packages.yml/badge.svg)](https://github.com/Linguista/FreeLing-Multilingual/actions/workflows/packages.yml)
+![license](https://img.shields.io/badge/license-AGPL--3.0-green)
+![FreeLing](https://img.shields.io/badge/FreeLing-current%20source%20%284.3%20devel%29-blueviolet)
+
+![packages](https://img.shields.io/badge/packages-Fedora%2043%20%7C%2044%20%7C%2045%20%7C%20RHEL%209%20%7C%2010%20%7C%20openSUSE%20%7C%20Debian%2012%20%7C%2013%20%7C%20Ubuntu%2022.04%20%7C%2024.04%20%7C%2026.04%20%7C%20Arch%20%7C%20any%20Linux-blueviolet)
+![macOS](https://img.shields.io/badge/macOS-15%2C%20Apple%20silicon%20%7C%20Intel-blueviolet)
+![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011%2C%20x86--64-blueviolet)
+
+![processors](https://img.shields.io/badge/processors-x86--64%20%7C%20arm64-blue)
+![data](https://img.shields.io/badge/data-UTF--8-orange)
+![languages](https://img.shields.io/badge/languages-15%3A%20as%20%7C%20ca%20%7C%20cs%20%7C%20cy%20%7C%20de%20%7C%20en%20%7C%20es%20%7C%20fr%20%7C%20gl%20%7C%20hr%20%7C%20it%20%7C%20nb%20%7C%20pt%20%7C%20ru%20%7C%20sl-orange)
+
 FreeLing Multilingual is a fork of [FreeLing](https://github.com/TALP-UPC/FreeLing), the open-source language analysis tool suite developed by the TALP Research Center of the Universitat Politècnica de Catalunya. FreeLing is the work of Lluís Padró and of everyone who has contributed to it over the years; all credit for it is theirs, and you will find much more about it on the [FreeLing web page](http://nlp.cs.upc.edu/freeling).
 
 This fork follows FreeLing's own development closely. It adds only a small number of fixes and additions that its maintainer needed in corpus work, and it provides ready-made packages for many platforms. Every change is described in [CHANGES-MULTILINGUAL.md](CHANGES-MULTILINGUAL.md), and each is offered with gratitude to the FreeLing maintainers, who are most welcome to take any of it upstream.
