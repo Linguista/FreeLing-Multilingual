@@ -8,7 +8,9 @@ foma/apply.c foma/coaccessible.c foma/constructions.c foma/define.c foma/determi
 
 add_library(foma ${sources})
 target_link_libraries(foma ZLIB::ZLIB)
-set_target_properties(foma PROPERTIES LINKER_LANGUAGE CXX)
+# FreeLing Multilingual: foma is K&R C, which C23 (GCC 15's default)
+# rejects ("too many arguments to function"), so it is compiled as GNU C17
+set_target_properties(foma PROPERTIES LINKER_LANGUAGE CXX C_STANDARD 17 C_EXTENSIONS ON)
 target_include_directories(foma PUBLIC .)
 
 install(TARGETS foma DESTINATION lib)

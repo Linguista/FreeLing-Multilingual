@@ -11,7 +11,8 @@ FreeLing Multilingual is FreeLing's current source (the `master` branch of https
 - **ICU's headers.** The build never added the include directory `find_package(ICU)` reports, which works only where ICU's headers are in the compiler's default path; with Homebrew's icu4c on macOS the build stopped (`'unicode/coll.h' file not found`). The top `CMakeLists.txt` now adds it.
 - **`wchar_t` on 64-bit ARM.** `analyzer::safe_getline` kept each character in a `wchar_t` and compared it with `EOF`; `wchar_t` is unsigned on 64-bit ARM, and GCC rejects the comparison there (`narrowing conversion of '-1'`). The character is now kept in the stream buffer's `int_type`, which tells end of file from a character on every platform. (File: `src/libfreeling/analyzer.cc`.)
 - **CMake 4.** CMake 4 refuses the bundled dynet's `cmake_minimum_required(VERSION 2.8)`, so a plain `cmake` stopped at once (FreeLing's own CI workflow fails this way). dynet now asks for 3.5, the oldest version CMake 4 accepts; FreeLing itself already requires 3.12. (File: `src/libdynet/CMakeLists.txt`.)
-- Two more fixes are build options rather than changes to the source, and the packaging scripts pass them: `-Wno-template-body` (GCC 15), and `-std=gnu17` for C (libfoma is written in K&R C, which C23, GCC 15's default, rejects).
+- **foma and C23.** libfoma is written in K&R C, which C23, GCC 15's default, rejects ("too many arguments to function 'fsm_state_close'"), so a plain `cmake` build stopped there. foma is now compiled as GNU C17 by its own `CMakeLists.txt`. (File: `src/libfoma/CMakeLists.txt`.)
+- One more fix is a build option rather than a change to the source, and the packaging scripts pass it: `-Wno-template-body`, which silences GCC 15's warnings about template code no program uses.
 
 ## 2. Word sense annotation
 
