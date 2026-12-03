@@ -1,20 +1,25 @@
-name: Attach missing data packages to a release
+name: Attach the language data to its release
 
-# Completes a release whose data packages were not all attached: takes the
-# language data packages that an earlier run of "Build FreeLing Multilingual
-# packages" built for it, and attaches to the release, under both names,
-# each one the release does not already hold
-# (packaging/attach-data-packages.sh). Nothing is built.
+# Attaches to the release "language-data" the language data packages that a
+# run of "Build FreeLing Multilingual packages" built, each under both names,
+# those it does not hold yet (packaging/attach-data-packages.sh); takes away
+# the data packages of earlier releases there; and, if asked, takes away the
+# data packages left on a program release, once every one of them is on the
+# data release. Nothing is built.
 
 on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: "Number of the run that built the release's packages (from its address: .../actions/runs/NUMBER)"
+        description: "Number of the run that built the packages (from its address: .../actions/runs/NUMBER)"
         required: true
       tag:
-        description: "The release's tag (for instance 261203)"
+        description: "The release they were built for (for instance 261203)"
         required: true
+      remove_from:
+        description: "A program release whose data packages are to be taken away once they are all on the data release (for instance 261203); empty: none"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -29,12 +34,14 @@ jobs:
       - uses: actions/download-artifact@v6
         with:
           pattern: package-data-*
-          path: data
+          path: data-packages
           merge-multiple: true
           run-id: ${{ inputs.run_id }}
           github-token: ${{ github.token }}
 
-      - name: Attach the missing ones
+      - name: Attach them to the data release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: packaging/attach-data-packages.sh "${{ inputs.tag }}" data
+        run: |
+          fp="$(git ls-files -s data | sha256sum | cut -c1-16)"
+          packaging/attach-data-packages.sh "${{ inputs.tag }}" data-packages "$fp" "${{ inputs.remove_from }}"

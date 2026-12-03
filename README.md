@@ -53,26 +53,109 @@ With these, `el diez de diciembre` is `diez` (tagged as a number, lemma `diez`),
 
 ## Installing
 
-Packages are attached to each [release](https://github.com/Linguista/FreeLing-Multilingual/releases). FreeLing's data for all its languages together is too large for one release file, so it comes in two parts:
+Two downloads are needed: **the program**, for your system and processor (the tables below, one per system), and **the data of each language** you want (the last table). The program is attached to each [release](https://github.com/Linguista/FreeLing-Multilingual/releases); the language data, which changes far less often, has a [release of its own](https://github.com/Linguista/FreeLing-Multilingual/releases/tag/language-data). Every link below always gives the newest.
 
-1. **The program package**, for your system: the programs, the libraries, the configs and the data every language shares.
-2. **One data package per language** you want: `freeling-multilingual-data-LANG`, where LANG is `as`, `ca`, `cs`, `cy`, `de`, `en`, `es`, `fr`, `gl`, `hr`, `it`, `nb`, `pt`, `ru` or `sl` (`es` includes Old Spanish and Argentine Spanish, `ca` Balearic and Valencian). The data packages are the same for every system and architecture.
+### Fedora
 
-Every Linux program package is built for both x86-64 and 64-bit ARM (aarch64); in the names below, ARCH is `x86_64` or `aarch64` for the RPM packages and tarballs, and `amd64` or `arm64` for the Debian and Ubuntu packages.
+| Release | Download |
+|---|---|
+| 45 for x86-64 | [freeling-multilingual.fc45.x86_64.rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual.fc45.x86_64.rpm) |
+| 45 for 64-bit ARM | [freeling-multilingual.fc45.aarch64.rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual.fc45.aarch64.rpm) |
+| 44 for x86-64 | [freeling-multilingual.fc44.x86_64.rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual.fc44.x86_64.rpm) |
+| 44 for 64-bit ARM | [freeling-multilingual.fc44.aarch64.rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual.fc44.aarch64.rpm) |
+| 43 for x86-64 | [freeling-multilingual.fc43.x86_64.rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual.fc43.x86_64.rpm) |
+| 43 for 64-bit ARM | [freeling-multilingual.fc43.aarch64.rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual.fc43.aarch64.rpm) |
 
-| System | Program package | Data package for each language |
-|---|---|---|
-| Fedora 43, 44, 45 | `freeling-multilingual.fcNN.ARCH.rpm` | `freeling-multilingual-data-LANG.noarch.rpm` |
-| Red Hat Enterprise Linux 9 and 10, and AlmaLinux, Rocky Linux and Oracle Linux 9 and 10 | `freeling-multilingual.el9.ARCH.rpm`, `freeling-multilingual.el10.ARCH.rpm` | `freeling-multilingual-data-LANG.noarch.rpm` |
-| openSUSE Tumbleweed | `freeling-multilingual.opensuse-tumbleweed.ARCH.rpm` | `freeling-multilingual-data-LANG.noarch.rpm` |
-| openSUSE Leap 16 | `freeling-multilingual.opensuse-leap16.ARCH.rpm` | `freeling-multilingual-data-LANG.noarch.rpm` |
-| Debian 12, 13 | `freeling-multilingual_debianNN_ARCH.deb` | `freeling-multilingual-data-LANG_all.deb` |
-| Ubuntu 22.04, 24.04, 26.04, and the systems built on them (Linux Mint, Pop!_OS and others) | `freeling-multilingual_ubuntuNN.04_ARCH.deb` | `freeling-multilingual-data-LANG_all.deb` |
-| Arch Linux (x86-64) | `freeling-multilingual-x86_64.pkg.tar.zst` | `freeling-multilingual-data-LANG-any.pkg.tar.zst` |
-| Any other Linux | `freeling-multilingual-linux-ARCH.tar.gz` | `freeling-multilingual-data-LANG.tar.gz` |
-| macOS, Apple silicon | `freeling-multilingual-macos-arm64.tar.gz` | `freeling-multilingual-data-LANG.tar.gz` |
-| macOS, Intel | `freeling-multilingual-macos-x86_64.tar.gz` | `freeling-multilingual-data-LANG.tar.gz` |
-| Windows, x86-64 | `freeling-multilingual-windows-x86_64.zip` | `freeling-multilingual-data-LANG.zip` |
+### Red Hat Enterprise Linux, AlmaLinux, Rocky Linux, Oracle Linux
+
+| Release | Download |
+|---|---|
+| 10 for x86-64 | [freeling-multilingual.el10.x86_64.rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual.el10.x86_64.rpm) |
+| 10 for 64-bit ARM | [freeling-multilingual.el10.aarch64.rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual.el10.aarch64.rpm) |
+| 9 for x86-64 | [freeling-multilingual.el9.x86_64.rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual.el9.x86_64.rpm) |
+| 9 for 64-bit ARM | [freeling-multilingual.el9.aarch64.rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual.el9.aarch64.rpm) |
+
+### openSUSE
+
+| Release | Download |
+|---|---|
+| Tumbleweed for x86-64 | [freeling-multilingual.opensuse-tumbleweed.x86_64.rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual.opensuse-tumbleweed.x86_64.rpm) |
+| Tumbleweed for 64-bit ARM | [freeling-multilingual.opensuse-tumbleweed.aarch64.rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual.opensuse-tumbleweed.aarch64.rpm) |
+| Leap 16 for x86-64 | [freeling-multilingual.opensuse-leap16.x86_64.rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual.opensuse-leap16.x86_64.rpm) |
+| Leap 16 for 64-bit ARM | [freeling-multilingual.opensuse-leap16.aarch64.rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual.opensuse-leap16.aarch64.rpm) |
+
+### Debian
+
+| Release | Download |
+|---|---|
+| 13 for x86-64 | [freeling-multilingual_debian13_amd64.deb](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual_debian13_amd64.deb) |
+| 13 for 64-bit ARM | [freeling-multilingual_debian13_arm64.deb](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual_debian13_arm64.deb) |
+| 12 for x86-64 | [freeling-multilingual_debian12_amd64.deb](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual_debian12_amd64.deb) |
+| 12 for 64-bit ARM | [freeling-multilingual_debian12_arm64.deb](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual_debian12_arm64.deb) |
+
+### Ubuntu
+
+Also for the systems built on Ubuntu (Linux Mint, Pop!_OS and others): take the Ubuntu release yours is built on.
+
+| Release | Download |
+|---|---|
+| 26.04 for x86-64 | [freeling-multilingual_ubuntu26.04_amd64.deb](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual_ubuntu26.04_amd64.deb) |
+| 26.04 for 64-bit ARM | [freeling-multilingual_ubuntu26.04_arm64.deb](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual_ubuntu26.04_arm64.deb) |
+| 24.04 for x86-64 | [freeling-multilingual_ubuntu24.04_amd64.deb](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual_ubuntu24.04_amd64.deb) |
+| 24.04 for 64-bit ARM | [freeling-multilingual_ubuntu24.04_arm64.deb](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual_ubuntu24.04_arm64.deb) |
+| 22.04 for x86-64 | [freeling-multilingual_ubuntu22.04_amd64.deb](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual_ubuntu22.04_amd64.deb) |
+| 22.04 for 64-bit ARM | [freeling-multilingual_ubuntu22.04_arm64.deb](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual_ubuntu22.04_arm64.deb) |
+
+### Arch Linux
+
+| Release | Download |
+|---|---|
+| Rolling release for x86-64 | [freeling-multilingual-x86_64.pkg.tar.zst](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual-x86_64.pkg.tar.zst) |
+
+### Any other Linux
+
+Needs the GNU C library 2.34 or later.
+
+| Release | Download |
+|---|---|
+| Any release for x86-64 | [freeling-multilingual-linux-x86_64.tar.gz](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual-linux-x86_64.tar.gz) |
+| Any release for 64-bit ARM | [freeling-multilingual-linux-aarch64.tar.gz](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual-linux-aarch64.tar.gz) |
+
+### macOS
+
+| Release | Download |
+|---|---|
+| 15 or later for Apple silicon | [freeling-multilingual-macos-arm64.tar.gz](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual-macos-arm64.tar.gz) |
+| 15 or later for Intel | [freeling-multilingual-macos-x86_64.tar.gz](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual-macos-x86_64.tar.gz) |
+
+### Windows
+
+| Release | Download |
+|---|---|
+| 10 and 11 for x86-64 | [freeling-multilingual-windows-x86_64.zip](https://github.com/Linguista/FreeLing-Multilingual/releases/latest/download/freeling-multilingual-windows-x86_64.zip) |
+### Language data
+
+One package per language, the same for every system and architecture, in the language data's own [release](https://github.com/Linguista/FreeLing-Multilingual/releases/tag/language-data). Take the format that goes with your program package: RPM for Fedora, Red Hat and its clones, and openSUSE; DEB for Debian and Ubuntu; Arch for Arch Linux; tar.gz for macOS and any other Linux; zip for Windows.
+
+| Family | Language | RPM | DEB | Arch | tar.gz | zip |
+|---|---|---|---|---|---|---|
+| Romance | Asturian (`as`) | [rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-as.noarch.rpm) | [deb](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-as_all.deb) | [arch](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-as-any.pkg.tar.zst) | [tar.gz](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-as.tar.gz) | [zip](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-as.zip) |
+|  | Catalan (with Balearic and Valencian) (`ca`) | [rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-ca.noarch.rpm) | [deb](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-ca_all.deb) | [arch](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-ca-any.pkg.tar.zst) | [tar.gz](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-ca.tar.gz) | [zip](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-ca.zip) |
+|  | Spanish (with Old Spanish and Argentine Spanish) (`es`) | [rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-es.noarch.rpm) | [deb](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-es_all.deb) | [arch](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-es-any.pkg.tar.zst) | [tar.gz](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-es.tar.gz) | [zip](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-es.zip) |
+|  | French (`fr`) | [rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-fr.noarch.rpm) | [deb](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-fr_all.deb) | [arch](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-fr-any.pkg.tar.zst) | [tar.gz](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-fr.tar.gz) | [zip](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-fr.zip) |
+|  | Galician (`gl`) | [rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-gl.noarch.rpm) | [deb](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-gl_all.deb) | [arch](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-gl-any.pkg.tar.zst) | [tar.gz](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-gl.tar.gz) | [zip](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-gl.zip) |
+|  | Italian (`it`) | [rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-it.noarch.rpm) | [deb](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-it_all.deb) | [arch](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-it-any.pkg.tar.zst) | [tar.gz](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-it.tar.gz) | [zip](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-it.zip) |
+|  | Portuguese (`pt`) | [rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-pt.noarch.rpm) | [deb](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-pt_all.deb) | [arch](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-pt-any.pkg.tar.zst) | [tar.gz](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-pt.tar.gz) | [zip](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-pt.zip) |
+| Germanic | German (`de`) | [rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-de.noarch.rpm) | [deb](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-de_all.deb) | [arch](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-de-any.pkg.tar.zst) | [tar.gz](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-de.tar.gz) | [zip](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-de.zip) |
+|  | English (`en`) | [rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-en.noarch.rpm) | [deb](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-en_all.deb) | [arch](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-en-any.pkg.tar.zst) | [tar.gz](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-en.tar.gz) | [zip](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-en.zip) |
+|  | Norwegian Bokmål (`nb`) | [rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-nb.noarch.rpm) | [deb](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-nb_all.deb) | [arch](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-nb-any.pkg.tar.zst) | [tar.gz](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-nb.tar.gz) | [zip](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-nb.zip) |
+| Slavic | Czech (`cs`) | [rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-cs.noarch.rpm) | [deb](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-cs_all.deb) | [arch](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-cs-any.pkg.tar.zst) | [tar.gz](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-cs.tar.gz) | [zip](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-cs.zip) |
+|  | Croatian (`hr`) | [rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-hr.noarch.rpm) | [deb](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-hr_all.deb) | [arch](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-hr-any.pkg.tar.zst) | [tar.gz](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-hr.tar.gz) | [zip](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-hr.zip) |
+|  | Russian (`ru`) | [rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-ru.noarch.rpm) | [deb](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-ru_all.deb) | [arch](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-ru-any.pkg.tar.zst) | [tar.gz](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-ru.tar.gz) | [zip](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-ru.zip) |
+|  | Slovene (`sl`) | [rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-sl.noarch.rpm) | [deb](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-sl_all.deb) | [arch](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-sl-any.pkg.tar.zst) | [tar.gz](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-sl.tar.gz) | [zip](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-sl.zip) |
+| Celtic | Welsh (`cy`) | [rpm](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-cy.noarch.rpm) | [deb](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-cy_all.deb) | [arch](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-cy-any.pkg.tar.zst) | [tar.gz](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-cy.tar.gz) | [zip](https://github.com/Linguista/FreeLing-Multilingual/releases/download/language-data/freeling-multilingual-data-cy.zip) |
+
+Czech has only FreeLing's tokenizer, sentence splitter, phonetic rules and a small dictionary, as FreeLing itself has.
 
 Install the program package and the data packages together, for instance on Fedora, for Spanish and English:
 

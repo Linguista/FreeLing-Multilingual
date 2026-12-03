@@ -346,11 +346,12 @@ jobs:
           files: dist/*
 
   # The language data (built once, in the generic x86-64 build, and
-  # installed by every test above) attached to the release, each file also
-  # under a stable name without the release in it, one file at a time
-  # (packaging/attach-data-packages.sh). If the upload is interrupted, the
-  # workflow release-data.yml attaches what is missing without a new
-  # release.
+  # installed by every test above) goes to the release of its own,
+  # "language-data", not to the program release: each file also under a
+  # stable name without the release in it, one file at a time
+  # (packaging/attach-data-packages.sh), and only when the source's data
+  # changed. If the upload is interrupted, the workflow release-data.yml
+  # attaches what is missing without a new release.
   release-data:
     needs: [build, test]
     if: always() && github.event_name == 'release' && needs.build.result == 'success'
@@ -358,16 +359,36 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/download-artifact@v6
-        with:
-          pattern: package-data-*
-          path: data
-          merge-multiple: true
-
-      - name: Attach them to the release
+      # The data release holds the language data once, for every program
+      # release: it is attached again only when the source's data changed.
+      - name: Has the language data changed?
+        id: data
         env:
           GH_TOKEN: ${{ github.token }}
-        run: packaging/attach-data-packages.sh "${{ github.event.release.tag_name }}" data
+        run: |
+          fp="$(git ls-files -s data | sha256sum | cut -c1-16)"
+          echo "fingerprint=$fp" >> "$GITHUB_OUTPUT"
+          notes="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/language-data" --jq .body 2>/dev/null || true)"
+          if grep -qF "Data fingerprint: $fp" <<<"$notes"; then
+            echo "changed=no" >> "$GITHUB_OUTPUT"
+            echo "The language data is unchanged (fingerprint $fp): the data release keeps its packages."
+          else
+            echo "changed=yes" >> "$GITHUB_OUTPUT"
+            echo "The language data changed, or has no data release yet (fingerprint $fp): attaching it."
+          fi
+
+      - uses: actions/download-artifact@v6
+        if: steps.data.outputs.changed == 'yes'
+        with:
+          pattern: package-data-*
+          path: data-packages
+          merge-multiple: true
+
+      - name: Attach them to the data release
+        if: steps.data.outputs.changed == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: packaging/attach-data-packages.sh "${{ github.event.release.tag_name }}" data-packages "${{ steps.data.outputs.fingerprint }}"
 
   # macOS: built on GitHub's macOS 15 machines (Apple silicon and Intel)
   # against Homebrew's Boost and ICU, installed in /opt/freeling-multilingual
