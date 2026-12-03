@@ -167,9 +167,13 @@ if [ -f "$share/config/es.cfg" ]; then
         || fail "LEX_PROB and TAG_PROB: $bad of $lines token lines without two probabilities from 0 to 1"
     echo "ok    the CoNLL columns LEX_PROB and TAG_PROB hold a probability for every token"
 
-    loc="$(mktemp)"
-    # the copy lives outside share/es, so its tag set is named by full path
-    sed "s|^\./tagset\.dat\$|$(path_arg "$share/es/tagset.dat")|" "$share/es/locucions.dat" > "$loc"
+    # the copy names its tag set relative to itself (./tagset.dat), so the
+    # tag set is copied beside it (a full path would not do on Windows,
+    # where FreeLing does not read D:/... as absolute)
+    locdir="$(mktemp -d)"
+    loc="$locdir/locucions.dat"
+    cp "$share/es/tagset.dat" "$locdir/"
+    cp "$share/es/locucions.dat" "$loc"
     # a_ver, marked ambiguous, added inside the Multiwords section
     awk '{ if ($0 == "</Multiwords>") print "a_ver a_ver I A"; print }' "$loc" > "$loc.2" && mv "$loc.2" "$loc"
     grep -q "^a_ver a_ver I A$" "$loc" || fail "the test multiword file has no a_ver marked A"
@@ -179,7 +183,8 @@ if [ -f "$share/config/es.cfg" ]; then
         || fail "a ver was not read as a + ver in voy a ver la película (a_ver is marked A)"
     out="$(echo "A ver, dime qué pasó." | analyze es.cfg --floc "$(path_arg "$loc")" --outlv tagged --output freeling --nonec --sense none 2>&1)" || { echo "$out"; fail "analyze with es.cfg and the test multiwords"; }
     echo "$out"
-    \rm -f "$loc"
+    \rm -f "$loc" "$locdir/tagset.dat"
+    rmdir "$locdir"
     echo "$out" | grep -q "^A_ver a_ver I" || fail "a ver before a comma was not kept as the multiword a_ver"
     echo "ok    the tagger decides the ambiguous multiword a ver: a + ver in voy a ver, a_ver in a ver, dime"
 
