@@ -1,0 +1,40 @@
+name: Attach missing data packages to a release
+
+# Completes a release whose data packages were not all attached: takes the
+# language data packages that an earlier run of "Build FreeLing Multilingual
+# packages" built for it, and attaches to the release, under both names,
+# each one the release does not already hold
+# (packaging/attach-data-packages.sh). Nothing is built.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Number of the run that built the release's packages (from its address: .../actions/runs/NUMBER)"
+        required: true
+      tag:
+        description: "The release's tag (for instance 261203)"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: package-data-*
+          path: data
+          merge-multiple: true
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Attach the missing ones
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: packaging/attach-data-packages.sh "${{ inputs.tag }}" data

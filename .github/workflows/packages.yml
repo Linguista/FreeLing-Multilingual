@@ -347,39 +347,27 @@ jobs:
 
   # The language data (built once, in the generic x86-64 build, and
   # installed by every test above) attached to the release, each file also
-  # under a stable name without the release in it.
+  # under a stable name without the release in it, one file at a time
+  # (packaging/attach-data-packages.sh). If the upload is interrupted, the
+  # workflow release-data.yml attaches what is missing without a new
+  # release.
   release-data:
     needs: [build, test]
     if: always() && github.event_name == 'release' && needs.build.result == 'success'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v5
+
       - uses: actions/download-artifact@v6
         with:
           pattern: package-data-*
           path: data
           merge-multiple: true
 
-      - name: The stable names
-        run: |
-          mkdir -p dist
-          cd data
-          tag="${{ github.event.release.tag_name }}"
-          for f in *; do
-            cp "$f" "../dist/$f"
-            case "$f" in
-              *.noarch.rpm) l="${f#freeling-multilingual-data-}"; l="${l%%-4.2.99*}"; cp "$f" "../dist/freeling-multilingual-data-$l.noarch.rpm" ;;
-              *_all.deb) l="${f#freeling-multilingual-data-}"; l="${l%%_*}"; cp "$f" "../dist/freeling-multilingual-data-${l}_all.deb" ;;
-              *-any.pkg.tar.zst) l="${f#freeling-multilingual-data-}"; l="${l%%-4.2.99*}"; cp "$f" "../dist/freeling-multilingual-data-$l-any.pkg.tar.zst" ;;
-              *.tar.gz) l="${f#freeling-multilingual-data-}"; l="${l%-$tag.tar.gz}"; cp "$f" "../dist/freeling-multilingual-data-$l.tar.gz" ;;
-              *.zip) l="${f#freeling-multilingual-data-}"; l="${l%-$tag.zip}"; cp "$f" "../dist/freeling-multilingual-data-$l.zip" ;;
-            esac
-          done
-          ls -l ../dist
-
       - name: Attach them to the release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: dist/*
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: packaging/attach-data-packages.sh "${{ github.event.release.tag_name }}" data
 
   # macOS: built on GitHub's macOS 15 machines (Apple silicon and Intel)
   # against Homebrew's Boost and ICU, installed in /opt/freeling-multilingual
