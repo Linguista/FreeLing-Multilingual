@@ -1,5 +1,6 @@
 project(dynet)
-cmake_minimum_required(VERSION 2.8 FATAL_ERROR)
+# FreeLing Multilingual: 3.5, the oldest CMake 4 accepts (FreeLing itself needs 3.12)
+cmake_minimum_required(VERSION 3.5 FATAL_ERROR)
 
 set(CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake)
 
