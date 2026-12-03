@@ -103,10 +103,14 @@ jobs:
                 glibc-langpack-en glibc-langpack-es glibc-langpack-pt ;;
             zypper)
               zypper -n refresh
+              # Boost.System is header-only (Tumbleweed no longer has its
+              # -devel package), and Tumbleweed names Python by its version
+              for py in python3 python314 python313 python312; do zypper -n install "$py" > /dev/null 2>&1 && break; done
+              command -v python3 > /dev/null || { echo "no Python 3 package found"; exit 1; }
               zypper -n install git gcc-c++ make cmake zlib-devel libicu-devel \
                 libboost_regex-devel libboost_filesystem-devel libboost_thread-devel \
-                libboost_program_options-devel libboost_system-devel libboost_iostreams-devel \
-                patch patchelf file binutils findutils curl tar gzip which diffutils python3 rpm glibc-locale ;;
+                libboost_program_options-devel libboost_iostreams-devel \
+                patch patchelf file binutils findutils curl tar gzip which diffutils rpm glibc-locale ;;
             apt)
               export DEBIAN_FRONTEND=noninteractive
               apt-get -qq update

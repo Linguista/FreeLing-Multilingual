@@ -8,6 +8,8 @@ FreeLing Multilingual is FreeLing's current source (the `master` branch of https
 - **`<cmath>`.** `src/libfreeling/coref/relaxcor/relaxcor_fex_dep.cc` now includes `<cmath>`, as the other files that use math functions already do.
 - **64-bit ARM.** The bundled dynet allocates aligned memory with `_mm_malloc` from `mm_malloc.h`, a header that exists only on x86, so the build stopped on ARM (`fatal error: mm_malloc.h: No such file or directory`). On other architectures it now uses `posix_memalign` and `free`; x86 is unchanged. (File: `src/libdynet/dynet/mem.cc`.)
 - **Builds that run on other machines.** dynet's release flags include `-march=native`, which tunes the code for the processor that builds it; a package built that way may stop with an illegal instruction on an older processor. A new CMake option, `PORTABLE` (off by default, so a local build is unchanged), leaves the flag out; the packages are built with `-DPORTABLE=ON`. (Files: `CMakeLists.txt`, `src/libdynet/CMakeLists.txt`.)
+- **ICU's headers.** The build never added the include directory `find_package(ICU)` reports, which works only where ICU's headers are in the compiler's default path; with Homebrew's icu4c on macOS the build stopped (`'unicode/coll.h' file not found`). The top `CMakeLists.txt` now adds it.
+- **`wchar_t` on 64-bit ARM.** `analyzer::safe_getline` kept each character in a `wchar_t` and compared it with `EOF`; `wchar_t` is unsigned on 64-bit ARM, and GCC rejects the comparison there (`narrowing conversion of '-1'`). The character is now kept in the stream buffer's `int_type`, which tells end of file from a character on every platform. (File: `src/libfreeling/analyzer.cc`.)
 - Three more fixes are build options rather than changes to the source, and the packaging scripts pass them: `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` (CMake 4 refuses the bundled dynet's `cmake_minimum_required(2.8)`), `-Wno-template-body` (GCC 15), and `-std=gnu17` for C (libfoma is written in K&R C, which C23, GCC 15's default, rejects).
 
 ## 2. Word sense annotation
@@ -90,6 +92,10 @@ FreeLing's basic name recognizer (`np`, configured by `np.dat`) turns a capitali
 
 Without these sections, both modules behave exactly as before. Nothing in the change is specific to one language. The forms are written in lowercase, the words of a multiword name joined by `_`. Note that `es.cfg` uses the CRF recognizer (`nerc/nerc/nerc.dat`) by default; the sections apply wherever `np.dat` is used, as with `--fnp` or `NPDataFile`. (Files: `np.cc`, `np.h`, `nec.cc`.)
 
-## 11. Packages
+## 11. Analysis levels set in a config file
+
+The config keys `InputLevel` and `OutputLevel` share their variables with the command-line options `--inplv` and `--outlv`, and both pairs gave a default value (`text`, `tagged`). The command-line default was applied after the config file's value, so a level set in a config file was never used: `cs.cfg` sets `OutputLevel=morfo`, because FreeLing has no Czech tagger, yet `analyze -f cs.cfg` asked for the tagger and stopped ("Error opening file .../cs/tagger.dat"). The two command-line options no longer carry a default of their own: a level given on the command line still wins, a level in the config file is used when none is given there, and the defaults stay `text` and `tagged`. (File: `analyzer_config.cc`.)
+
+## 12. Packages
 
 `packaging/` and `.github/workflows/packages.yml` build, install and check packages for Fedora, Red Hat Enterprise Linux and its rebuilds (9 and 10), openSUSE (Tumbleweed and Leap 16), Debian (12 and 13), Ubuntu (22.04, 24.04 and 26.04), Arch Linux and a generic Linux tarball, each for x86-64 and 64-bit ARM (Arch Linux for x86-64 only), and for macOS (Apple silicon and Intel) and Windows (x86-64). Everything goes into `/opt/freeling-multilingual`, with FreeLing's own copies of the ICU and Boost libraries it was built against.

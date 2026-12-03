@@ -53,6 +53,9 @@ else()
   find_package(ICU REQUIRED COMPONENTS data i18n uc)
   find_package(Threads REQUIRED)
 endif()
+# FreeLing Multilingual: ICU's headers are found where find_package found
+# them (they are not in the compiler's default path with Homebrew's icu4c)
+include_directories(${ICU_INCLUDE_DIRS})
 
 # All sources are under this directory
 add_subdirectory(src)

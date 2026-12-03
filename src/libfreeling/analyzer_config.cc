@@ -261,8 +261,13 @@ namespace freeling {
 
     cl_opts.add_options()
       ("lang",po::wvalue<std::wstring>(&config_opt.Lang),"language of the input text")
-      ("inplv",po::wvalue<freeling::AnalysisLevel>(&invoke_opt.InputLevel)->default_value(freeling::TEXT),"Input analysis level (text,token,splitted,morfo,tagged,shallow,dep,srl,coref)")
-      ("outlv",po::wvalue<freeling::AnalysisLevel>(&invoke_opt.OutputLevel)->default_value(freeling::TAGGED),"Output analysis level (token,splitted,morfo,tagged,shallow,parsed,dep,srl,coref,semgraph)")
+      // FreeLing Multilingual: inplv and outlv have no default of their own.
+      // They share their variables with the config keys InputLevel and
+      // OutputLevel, and a command-line default overrode the level a config
+      // file set (cs.cfg's OutputLevel=morfo was never used); the defaults,
+      // TEXT and TAGGED, are those of the config keys.
+      ("inplv",po::wvalue<freeling::AnalysisLevel>(&invoke_opt.InputLevel),"Input analysis level (text,token,splitted,morfo,tagged,shallow,dep,srl,coref)")
+      ("outlv",po::wvalue<freeling::AnalysisLevel>(&invoke_opt.OutputLevel),"Output analysis level (token,splitted,morfo,tagged,shallow,parsed,dep,srl,coref,semgraph)")
       ("ftok",po::wvalue<std::wstring>(&config_opt.TOK_TokenizerFile),"Tokenizer rules file")
       ("fsplit",po::wvalue<std::wstring>(&config_opt.SPLIT_SplitterFile),"Splitter option file")
       ("afx","Perform affix analysis")

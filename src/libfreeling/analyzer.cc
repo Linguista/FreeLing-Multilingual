@@ -438,19 +438,24 @@ wistream& analyzer::safe_getline(wistream& is, wstring& t)  {
   std::wstreambuf* sb = is.rdbuf();
   
   for(;;) {
-    wchar_t c = sb->sbumpc();
-    switch (c) {
-    case L'\n':
-      return is;
-    case L'\r':
-      if(sb->sgetc() == '\n') sb->sbumpc();
-      return is;
-    case L'\uFFFF':
-    case EOF:
+    // FreeLing Multilingual: the character is kept as the stream buffer's
+    // int_type, so end of file can be told from a character on every
+    // platform (wchar_t is unsigned on 64-bit ARM, where comparing it with
+    // EOF did not compile, and 16 bits wide on Windows)
+    std::wstreambuf::int_type c = sb->sbumpc();
+    if (c == std::wstreambuf::traits_type::eof() or c == (std::wstreambuf::int_type) 0xFFFF) {
       // Also handle the case when the last line has no line ending
       if (t.empty()) is.setstate(std::ios::eofbit);
       return is;
-    default:
+    }
+    else if (c == (std::wstreambuf::int_type) L'\n') {
+      return is;
+    }
+    else if (c == (std::wstreambuf::int_type) L'\r') {
+      if (sb->sgetc() == (std::wstreambuf::int_type) L'\n') sb->sbumpc();
+      return is;
+    }
+    else {
       t += (wchar_t) c;
     }
   }

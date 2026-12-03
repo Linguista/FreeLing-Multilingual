@@ -4,8 +4,8 @@
 # test-freeling.sh -- checks an installed FreeLing Multilingual:
 #   - the library holds its changes (the CoNLL columns LEX_PROB and
 #     TAG_PROB, the option NumbersLemma, the ambiguous-multiwords change);
-#   - every language config analyzes a sentence of its language and exits
-#     cleanly;
+#   - every language config analyzes a sentence of its language, at the
+#     output level the config sets, and exits cleanly;
 #   - FreeLing for Chilean Spanish's variant (es-cl) is not installed;
 #   - Spanish dates and numbers: by default "el diez de diciembre" is one
 #     date token, as FreeLing has always read it; with --nodate and
@@ -122,9 +122,13 @@ for cfg in "$share"/config/*.cfg; do
     s="$(sentence "$c")"
     [ -n "$s" ] || fail "no test sentence for the config $c"
     status=0
-    out="$(echo "$s" | analyze "$c.cfg" --outlv tagged --output freeling --nonec --sense none 2>&1)" || status=$?
+    # each config at its own output level (Czech's is morfo: FreeLing has
+    # no Czech tagger)
+    out="$(echo "$s" | analyze "$c.cfg" --output freeling --nonec --sense none 2>&1)" || status=$?
     [ "$status" -eq 0 ] || { echo "$out"; fail "analyze with $c.cfg exited with $status"; }
-    lines=$(echo "$out" | awk 'NF >= 3 {n++} END {print n + 0}')
+    # one line per token; at the morfo level a word the dictionary does not
+    # know is a line holding only its form
+    lines=$(echo "$out" | awk 'NF >= 1 {n++} END {print n + 0}')
     [ "$lines" -ge 3 ] || { echo "$out"; fail "analyze with $c.cfg gave $lines token lines"; }
     echo "ok    $c.cfg: $lines tokens"
     checked=$((checked + 1))
