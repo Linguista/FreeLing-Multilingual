@@ -99,7 +99,7 @@ jobs:
                 allow=--allowerasing
               fi
               dnf -y -q install $allow git gcc-c++ make cmake zlib-devel libicu-devel boost-devel \
-                patch patchelf file binutils findutils curl tar gzip which diffutils python3 rpm \
+                patch patchelf file binutils findutils curl tar gzip zip which diffutils python3 rpm \
                 glibc-langpack-en glibc-langpack-es glibc-langpack-pt ;;
             zypper)
               zypper -n refresh
@@ -144,20 +144,36 @@ jobs:
             echo "The release tag must be a date, YYMMDD, with an optional letter (261203, 261203b): $tag"
             exit 1
           fi
+          base=https://github.com/goreleaser/nfpm/releases/download/v2.47.0
+          tarball=nfpm_2.47.0_Linux_$([ "${{ matrix.arch }}" = aarch64 ] && echo arm64 || echo x86_64).tar.gz
+          curl -fsSL -o "$tarball" "$base/$tarball"
+          curl -fsSL -o nfpm-checksums.txt "$base/checksums.txt" || curl -fsSL -o nfpm-checksums.txt "$base/nfpm_2.47.0_checksums.txt"
+          grep " $tarball\$" nfpm-checksums.txt | sha256sum -c
+          tar xzf "$tarball" nfpm
           mkdir -p /mnt/dist
+          # the programs, libraries and shared data
           if [ "${{ matrix.family }}" = generic ]; then
             tar -C pkgroot/opt -czf "/mnt/dist/freeling-multilingual-$rel-linux-${{ matrix.arch }}.tar.gz" freeling-multilingual
           else
-            base=https://github.com/goreleaser/nfpm/releases/download/v2.47.0
-            tarball=nfpm_2.47.0_Linux_$([ "${{ matrix.arch }}" = aarch64 ] && echo arm64 || echo x86_64).tar.gz
-            curl -fsSL -o "$tarball" "$base/$tarball"
-            curl -fsSL -o nfpm-checksums.txt "$base/checksums.txt" || curl -fsSL -o nfpm-checksums.txt "$base/nfpm_2.47.0_checksums.txt"
-            grep " $tarball\$" nfpm-checksums.txt | sha256sum -c
-            tar xzf "$tarball" nfpm
             NFPM_ARCH="${{ matrix.debarch }}" EXTRA_DEPENDS="${{ matrix.extra }}" packaging/make-nfpm-config.py "$rel${{ matrix.suffix }}" > nfpm-run.yaml
             ./nfpm package --config nfpm-run.yaml --packager ${{ matrix.packager }} --target /mnt/dist/
           fi
-          rm -rf pkgroot
+          # Each language's data, once: the same files serve every
+          # distribution and architecture. RPM, Debian and Arch Linux
+          # packages, a tarball for any Linux and macOS, and a zip for Windows.
+          if [ "${{ matrix.family }}" = generic ] && [ "${{ matrix.arch }}" = x86_64 ]; then
+            for f in rpm deb arch tgz zip; do mkdir -p "/mnt/data/$f"; done
+            while read -r l; do
+              packaging/make-nfpm-config.py "$rel" "$l" > "nfpm-data-$l.yaml"
+              ./nfpm package --config "nfpm-data-$l.yaml" --packager rpm --target /mnt/data/rpm/
+              ./nfpm package --config "nfpm-data-$l.yaml" --packager deb --target /mnt/data/deb/
+              ./nfpm package --config "nfpm-data-$l.yaml" --packager archlinux --target /mnt/data/arch/
+              tar -C "pkgdata/$l/opt" -czf "/mnt/data/tgz/freeling-multilingual-data-$l-$rel.tar.gz" freeling-multilingual
+              (cd "pkgdata/$l/opt" && zip -qr "/mnt/data/zip/freeling-multilingual-data-$l-$rel.zip" freeling-multilingual)
+            done < pkgdata/languages.txt
+            ls -l /mnt/data/*
+          fi
+          rm -rf pkgroot pkgdata
           mkdir -p dist
           mv /mnt/dist/* dist/
           ls -l dist
@@ -166,6 +182,41 @@ jobs:
         with:
           name: package-${{ matrix.id }}-${{ matrix.arch }}
           path: dist/*
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v6
+        if: matrix.family == 'generic' && matrix.arch == 'x86_64'
+        with:
+          name: package-data-rpm
+          path: /mnt/data/rpm/*
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v6
+        if: matrix.family == 'generic' && matrix.arch == 'x86_64'
+        with:
+          name: package-data-deb
+          path: /mnt/data/deb/*
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v6
+        if: matrix.family == 'generic' && matrix.arch == 'x86_64'
+        with:
+          name: package-data-arch
+          path: /mnt/data/arch/*
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v6
+        if: matrix.family == 'generic' && matrix.arch == 'x86_64'
+        with:
+          name: package-data-tgz
+          path: /mnt/data/tgz/*
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v6
+        if: matrix.family == 'generic' && matrix.arch == 'x86_64'
+        with:
+          name: package-data-zip
+          path: /mnt/data/zip/*
           compression-level: 0
 
   test:
@@ -236,20 +287,29 @@ jobs:
           run-id: ${{ inputs.test_only || github.run_id }}
           github-token: ${{ github.token }}
 
+      - uses: actions/download-artifact@v6
+        with:
+          name: package-data-${{ (matrix.family == 'dnf' || matrix.family == 'el' || matrix.family == 'zypper') && 'rpm' || (matrix.family == 'apt' && 'deb' || (matrix.family == 'pacman' && 'arch' || 'tgz')) }}
+          path: /mnt/data
+          run-id: ${{ inputs.test_only || github.run_id }}
+          github-token: ${{ github.token }}
+
       - name: Install the package
         run: |
-          ls -l /mnt/dist
+          ls -l /mnt/dist /mnt/data
+          # the package and the data of every language
           case "${{ matrix.family }}" in
-            dnf|el) dnf -y -q install /mnt/dist/*.rpm ;;
-            zypper) zypper -n --no-gpg-checks install --allow-unsigned-rpm /mnt/dist/*.rpm ;;
-            apt) apt-get -y -qq install /mnt/dist/*.deb > /dev/null ;;
-            pacman) pacman -U --noconfirm /mnt/dist/*.pkg.tar.zst ;;
+            dnf|el) dnf -y -q install /mnt/dist/*.rpm /mnt/data/*.rpm ;;
+            zypper) zypper -n --no-gpg-checks install --allow-unsigned-rpm /mnt/dist/*.rpm /mnt/data/*.rpm ;;
+            apt) apt-get -y -qq install /mnt/dist/*.deb /mnt/data/*.deb > /dev/null ;;
+            pacman) pacman -U --noconfirm /mnt/dist/*.pkg.tar.zst /mnt/data/*.pkg.tar.zst ;;
             generic)
               # Unpacked somewhere else than where it was built, to show it
               # can be moved; the system needs the en_US.UTF-8 locale.
               localedef -i en_US -f UTF-8 en_US.UTF-8
               mkdir -p /mnt/fl
-              tar -xzf /mnt/dist/*.tar.gz -C /mnt/fl ;;
+              tar -xzf /mnt/dist/*.tar.gz -C /mnt/fl
+              for f in /mnt/data/*.tar.gz; do tar -xzf "$f" -C /mnt/fl; done ;;
           esac
 
       - name: Remove the system's ICU and Boost (FreeLing must use its own)
@@ -281,6 +341,42 @@ jobs:
 
       - name: Attach it to the release
         if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+
+  # The language data (built once, in the generic x86-64 build, and
+  # installed by every test above) attached to the release, each file also
+  # under a stable name without the release in it.
+  release-data:
+    needs: [build, test]
+    if: always() && github.event_name == 'release' && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: package-data-*
+          path: data
+          merge-multiple: true
+
+      - name: The stable names
+        run: |
+          mkdir -p dist
+          cd data
+          tag="${{ github.event.release.tag_name }}"
+          for f in *; do
+            cp "$f" "../dist/$f"
+            case "$f" in
+              *.noarch.rpm) l="${f#freeling-multilingual-data-}"; l="${l%%-4.2.99*}"; cp "$f" "../dist/freeling-multilingual-data-$l.noarch.rpm" ;;
+              *_all.deb) l="${f#freeling-multilingual-data-}"; l="${l%%_*}"; cp "$f" "../dist/freeling-multilingual-data-${l}_all.deb" ;;
+              *-any.pkg.tar.zst) l="${f#freeling-multilingual-data-}"; l="${l%%-4.2.99*}"; cp "$f" "../dist/freeling-multilingual-data-$l-any.pkg.tar.zst" ;;
+              *.tar.gz) l="${f#freeling-multilingual-data-}"; l="${l%-$tag.tar.gz}"; cp "$f" "../dist/freeling-multilingual-data-$l.tar.gz" ;;
+              *.zip) l="${f#freeling-multilingual-data-}"; l="${l%-$tag.zip}"; cp "$f" "../dist/freeling-multilingual-data-$l.zip" ;;
+            esac
+          done
+          ls -l ../dist
+
+      - name: Attach them to the release
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*
@@ -353,7 +449,14 @@ jobs:
           mkdir -p "$PREFIX/share/doc/freeling-multilingual"
           cp README.md CHANGES-MULTILINGUAL.md COPYING "$PREFIX/share/doc/freeling-multilingual/"
           mkdir -p dist
-          tar -C / -czf "dist/freeling-multilingual-$tag-${{ matrix.id }}.tar.gz" "${PREFIX#/}"
+          # the programs, libraries and shared data only: the language data
+          # are the release's freeling-multilingual-data-LANG.tar.gz files
+          excl=()
+          for d in "$PREFIX"/share/freeling/*/; do
+            l="$(basename "$d")"
+            case "$l" in common|config) ;; *) excl+=(--exclude "freeling-multilingual/share/freeling/$l") ;; esac
+          done
+          tar -C "$(dirname "$PREFIX")" "${excl[@]}" -czf "dist/freeling-multilingual-$tag-${{ matrix.id }}.tar.gz" freeling-multilingual
           [ "${{ github.event_name }}" = release ] && cp "dist/freeling-multilingual-$tag-${{ matrix.id }}.tar.gz" "dist/freeling-multilingual-${{ matrix.id }}.tar.gz"
           ls -l dist
 
@@ -464,6 +567,21 @@ jobs:
           $out
           if (-not ($out -cmatch '^Él él P')) { throw "Él was not lowercased to él" }
           "ok    the zip works from analyze.bat with nothing of MSYS2 on the path"
+
+      - name: Leave the language data out of the zip
+        run: |
+          # the language data are the release's
+          # freeling-multilingual-data-LANG.zip files, unpacked into the
+          # same folder
+          z="$(ls dist/*.zip | head -1)"
+          rm -f "$z"
+          excl=()
+          for d in stage/freeling-multilingual/share/freeling/*/; do
+            l="$(basename "$d")"
+            case "$l" in common|config) ;; *) excl+=(-x "freeling-multilingual/share/freeling/$l/*") ;; esac
+          done
+          (cd stage && zip -qr "../$z" freeling-multilingual "${excl[@]}")
+          ls -l dist
 
       - uses: actions/upload-artifact@v6
         with:

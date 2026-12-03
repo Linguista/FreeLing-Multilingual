@@ -40,23 +40,47 @@ With these, `el diez de diciembre` is `diez` (tagged as a number, lemma `diez`),
 
 ## Installing
 
-Packages are attached to each [release](https://github.com/Linguista/FreeLing-Multilingual/releases):
+Packages are attached to each [release](https://github.com/Linguista/FreeLing-Multilingual/releases). FreeLing's data for all its languages together is too large for one release file, so it comes in two parts:
 
-Every Linux package is built for both x86-64 and 64-bit ARM (aarch64); in the names below, ARCH is `x86_64` or `aarch64` for the RPM packages and tarballs, and `amd64` or `arm64` for the Debian and Ubuntu packages.
+1. **The program package**, for your system: the programs, the libraries, the configs and the data every language shares.
+2. **One data package per language** you want: `freeling-multilingual-data-LANG`, where LANG is `as`, `ca`, `cs`, `cy`, `de`, `en`, `es`, `fr`, `gl`, `hr`, `it`, `nb`, `pt`, `ru` or `sl` (`es` includes Old Spanish and Argentine Spanish, `ca` Balearic and Valencian). The data packages are the same for every system and architecture.
 
-| System | File |
-|---|---|
-| Fedora 43, 44, 45 | `freeling-multilingual.fcNN.ARCH.rpm` |
-| Red Hat Enterprise Linux 9 and 10, and AlmaLinux, Rocky Linux and Oracle Linux 9 and 10 | `freeling-multilingual.el9.ARCH.rpm`, `freeling-multilingual.el10.ARCH.rpm` |
-| openSUSE Tumbleweed | `freeling-multilingual.opensuse-tumbleweed.ARCH.rpm` |
-| openSUSE Leap 16 | `freeling-multilingual.opensuse-leap16.ARCH.rpm` |
-| Debian 12, 13 | `freeling-multilingual_debianNN_ARCH.deb` |
-| Ubuntu 22.04, 24.04, 26.04, and the systems built on them (Linux Mint, Pop!_OS and others) | `freeling-multilingual_ubuntuNN.04_ARCH.deb` |
-| Arch Linux (x86-64) | `freeling-multilingual-x86_64.pkg.tar.zst` |
-| Any other Linux | `freeling-multilingual-linux-ARCH.tar.gz`, to unpack anywhere |
-| macOS, Apple silicon | `freeling-multilingual-macos-arm64.tar.gz` |
-| macOS, Intel | `freeling-multilingual-macos-x86_64.tar.gz` |
-| Windows, x86-64 | `freeling-multilingual-windows-x86_64.zip` |
+Every Linux program package is built for both x86-64 and 64-bit ARM (aarch64); in the names below, ARCH is `x86_64` or `aarch64` for the RPM packages and tarballs, and `amd64` or `arm64` for the Debian and Ubuntu packages.
+
+| System | Program package | Data package for each language |
+|---|---|---|
+| Fedora 43, 44, 45 | `freeling-multilingual.fcNN.ARCH.rpm` | `freeling-multilingual-data-LANG.noarch.rpm` |
+| Red Hat Enterprise Linux 9 and 10, and AlmaLinux, Rocky Linux and Oracle Linux 9 and 10 | `freeling-multilingual.el9.ARCH.rpm`, `freeling-multilingual.el10.ARCH.rpm` | `freeling-multilingual-data-LANG.noarch.rpm` |
+| openSUSE Tumbleweed | `freeling-multilingual.opensuse-tumbleweed.ARCH.rpm` | `freeling-multilingual-data-LANG.noarch.rpm` |
+| openSUSE Leap 16 | `freeling-multilingual.opensuse-leap16.ARCH.rpm` | `freeling-multilingual-data-LANG.noarch.rpm` |
+| Debian 12, 13 | `freeling-multilingual_debianNN_ARCH.deb` | `freeling-multilingual-data-LANG_all.deb` |
+| Ubuntu 22.04, 24.04, 26.04, and the systems built on them (Linux Mint, Pop!_OS and others) | `freeling-multilingual_ubuntuNN.04_ARCH.deb` | `freeling-multilingual-data-LANG_all.deb` |
+| Arch Linux (x86-64) | `freeling-multilingual-x86_64.pkg.tar.zst` | `freeling-multilingual-data-LANG-any.pkg.tar.zst` |
+| Any other Linux | `freeling-multilingual-linux-ARCH.tar.gz` | `freeling-multilingual-data-LANG.tar.gz` |
+| macOS, Apple silicon | `freeling-multilingual-macos-arm64.tar.gz` | `freeling-multilingual-data-LANG.tar.gz` |
+| macOS, Intel | `freeling-multilingual-macos-x86_64.tar.gz` | `freeling-multilingual-data-LANG.tar.gz` |
+| Windows, x86-64 | `freeling-multilingual-windows-x86_64.zip` | `freeling-multilingual-data-LANG.zip` |
+
+Install the program package and the data packages together, for instance on Fedora, for Spanish and English:
+
+```
+sudo dnf install ./freeling-multilingual.fc44.x86_64.rpm ./freeling-multilingual-data-es.noarch.rpm ./freeling-multilingual-data-en.noarch.rpm
+```
+
+and on Debian or Ubuntu:
+
+```
+sudo apt install ./freeling-multilingual_debian13_amd64.deb ./freeling-multilingual-data-es_all.deb ./freeling-multilingual-data-en_all.deb
+```
+
+The tarballs and zips all unpack into a folder named `freeling-multilingual`; unpack the data ones into the same place as the program one. On macOS and any other Linux:
+
+```
+sudo tar -xzf freeling-multilingual-macos-arm64.tar.gz -C /opt
+sudo tar -xzf freeling-multilingual-data-es.tar.gz -C /opt
+```
+
+On Windows, unzip the program zip and each data zip into the same folder.
 
 The generic Linux tarball needs the GNU C library 2.34 or later. Systems built on the musl C library (Alpine Linux) are not covered: FreeLing works in named UTF-8 locales, and the C++ library on musl supports only the C locale.
 

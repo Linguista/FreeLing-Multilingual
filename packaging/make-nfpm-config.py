@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# VERSION 1.1.0
+# VERSION 1.2.0
 #
 # make-nfpm-config.py -- writes the nfpm configuration of the FreeLing
 # Multilingual package from what build-freeling.sh left in the repository
@@ -8,6 +8,11 @@
 #
 # Usage, from the repository root:
 #   packaging/make-nfpm-config.py RELEASE > nfpm-run.yaml
+#   packaging/make-nfpm-config.py RELEASE LANG > nfpm-data.yaml
+# With LANG (es, en ...), the package of that language's data
+# (freeling-multilingual-data-LANG, from pkgdata/LANG/): it holds no
+# programs, so it is built once, for every architecture ("all") and every
+# distribution, and needs the package freeling-multilingual.
 # RELEASE is the package release, distribution included (1.fc44,
 # 1~debian13, 1~ubuntu24.04), so that the packages of each distribution
 # have names of their own. EXTRA_DEPENDS (space-separated) adds packages
@@ -28,14 +33,54 @@ import os
 import sys
 from pathlib import Path
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 PREFIX = "opt/freeling-multilingual"
 
 
+LANGUAGE_NAMES = {
+    "as": "Asturian", "ca": "Catalan (with Balearic and Valencian)",
+    "cs": "Czech", "cy": "Welsh", "de": "German", "en": "English",
+    "es": "Spanish (with Old Spanish and Argentine Spanish)", "fr": "French",
+    "gl": "Galician", "hr": "Croatian", "it": "Italian",
+    "nb": "Norwegian (Bokmal)", "pt": "Portuguese", "ru": "Russian",
+    "sl": "Slovene",
+}
+
+
+def data_config(release, lang):
+    root = Path("pkgdata") / lang
+    if not (root / PREFIX).is_dir():
+        sys.exit(f"no data for the language {lang} in {root}")
+    name = LANGUAGE_NAMES.get(lang, lang)
+    return {
+        "name": f"freeling-multilingual-data-{lang}",
+        "arch": "all",
+        "platform": "linux",
+        "version": "4.2.99",
+        "release": release,
+        "section": "science",
+        "priority": "optional",
+        "maintainer": "Scott Sadowsky <Linguista@users.noreply.github.com>",
+        "vendor": "Scott Sadowsky",
+        "homepage": "https://github.com/Linguista/FreeLing-Multilingual",
+        "license": "AGPL-3.0-or-later",
+        "description": (
+            f"FreeLing Multilingual's data for {name}: dictionaries, models and\n"
+            "rules, installed in /opt/freeling-multilingual/share/freeling. Needs\n"
+            "the package freeling-multilingual."),
+        "depends": ["freeling-multilingual"],
+        "contents": [{"src": "./" + str(root / PREFIX), "dst": "/" + PREFIX, "type": "tree"}],
+    }
+
+
 def main():
-    if len(sys.argv) != 2:
-        sys.exit("usage: make-nfpm-config.py RELEASE")
+    if len(sys.argv) not in (2, 3):
+        sys.exit("usage: make-nfpm-config.py RELEASE [LANG]")
     release = sys.argv[1]
+    if len(sys.argv) == 3:
+        json.dump(data_config(release, sys.argv[2]), sys.stdout, indent=1, ensure_ascii=False)
+        sys.stdout.write("\n")
+        return
     root = Path("pkgroot")
     deps = [l.strip() for l in Path("pkgdeps.txt").read_text().splitlines() if l.strip()]
     deps += [d for d in os.environ.get("EXTRA_DEPENDS", "").split() if d not in deps]
@@ -60,9 +105,10 @@ def main():
             "aborts, multiwords marked ambiguous are decided by the tagger, the\n"
             "CoNLL output can carry tag probabilities, and a number's lemma can be\n"
             "the word itself (NumbersLemma=form), a known root is not taken apart\n"
-            "by the affix rules, and users can set the classes of names. Every\n"
-            "language FreeLing supports\n"
-            "is included. Installed in /opt/freeling-multilingual, with its own\n"
+            "by the affix rules, and users can set the classes of names. This\n"
+            "package holds the programs and libraries; each language's data is a\n"
+            "package of its own (freeling-multilingual-data-es, -en ...).\n"
+            "Installed in /opt/freeling-multilingual, with its own\n"
             "copies of the ICU and Boost libraries it was built against."),
         "depends": deps,
         "contents": contents,

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# VERSION 1.1.0
+# VERSION 1.2.0
 #
 # build-freeling.sh -- builds FreeLing Multilingual from this repository's
 # own source, installs it into /opt/freeling-multilingual (every language
@@ -22,6 +22,11 @@
 # It writes, in the repository root:
 #   pkgroot/          everything the install put into the prefix (moved out
 #                     of it), plus the documents
+#   pkgdata/LANG/     the data of each language (share/freeling/LANG), moved
+#                     out of pkgroot/: each language is a package of its own,
+#                     because all of them together exceed what GitHub lets a
+#                     release file hold (2 GiB)
+#   pkgdata/languages.txt  the languages, one per line
 #   pkgdeps.txt       the distribution packages the installed programs and
 #                     libraries need, one per line (found from their
 #                     shared-library dependencies)
@@ -33,7 +38,7 @@ jobs="${JOBS:-$(nproc)}"
 prefix="${PREFIX:-/opt/freeling-multilingual}"
 work="${WORK:-/tmp/freeling-build}"
 
-rm -rf "$work" "$repo/pkgroot" "$repo/pkgdeps.txt"
+rm -rf "$work" "$repo/pkgroot" "$repo/pkgdata" "$repo/pkgdeps.txt"
 mkdir -p "$work"
 
 # What is in the prefix before the install: none of it is packaged.
@@ -119,3 +124,20 @@ docs="$repo/pkgroot$prefix/share/doc/freeling-multilingual"
 mkdir -p "$docs"
 cp "$repo/README.md" "$repo/CHANGES-MULTILINGUAL.md" "$repo/COPYING" "$docs/"
 echo "packaged: $(wc -l < "$work/new.txt") files, $(du -sh "$repo/pkgroot" | cut -f1)"
+
+# The data of each language into a package of its own: everything in
+# share/freeling but common (shared by all languages) and config (small).
+\rm -rf "$repo/pkgdata"
+mkdir -p "$repo/pkgdata"
+: > "$repo/pkgdata/languages.txt"
+for d in "$repo/pkgroot$prefix"/share/freeling/*/; do
+    l="$(basename "$d")"
+    case "$l" in common|config) continue ;; esac
+    mkdir -p "$repo/pkgdata/$l$prefix/share/freeling" "$repo/pkgdata/$l$prefix/share/doc/freeling-multilingual-data-$l"
+    mv "$d" "$repo/pkgdata/$l$prefix/share/freeling/$l"
+    cp "$repo/COPYING" "$repo/pkgdata/$l$prefix/share/doc/freeling-multilingual-data-$l/"
+    echo "$l" >> "$repo/pkgdata/languages.txt"
+    echo "language data: $l, $(du -sh "$repo/pkgdata/$l" | cut -f1)"
+done
+[ -s "$repo/pkgdata/languages.txt" ] || { echo "no language data found" >&2; exit 1; }
+echo "programs, libraries and shared data: $(du -sh "$repo/pkgroot" | cut -f1)"
