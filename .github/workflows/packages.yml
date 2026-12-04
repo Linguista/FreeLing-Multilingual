@@ -439,8 +439,12 @@ jobs:
             -e REL="${{ steps.rel.outputs.rel }}" -e NFPM_ARCH="${{ matrix.debarch }}" -e ARCH="${{ matrix.arch }}" \
             alpine:3.22 sh -euc '
               apk add -q bash git build-base cmake zlib-dev icu-dev boost-dev patch patchelf file binutils \
-                coreutils findutils grep sed tar gzip curl python3 diffutils
+                coreutils findutils grep sed tar gzip curl python3 diffutils openssl
               git config --global --add safe.directory /src
+              # apk installs only signed packages: a key made for this build
+              openssl genrsa -out /mnt/freeling-multilingual.rsa 2048 2>/dev/null
+              openssl rsa -in /mnt/freeling-multilingual.rsa -pubout -out /mnt/freeling-multilingual.rsa.pub 2>/dev/null
+              export APK_KEY=/mnt/freeling-multilingual.rsa APK_KEY_NAME=freeling-multilingual.rsa.pub
               WORK=/mnt/freeling-build bash packaging/build-freeling.sh
               base=https://github.com/goreleaser/nfpm/releases/download/v2.47.0
               tarball=nfpm_2.47.0_Linux_$([ "$ARCH" = aarch64 ] && echo arm64 || echo x86_64).tar.gz
@@ -462,7 +466,8 @@ jobs:
         run: |
           docker run --rm -v "$PWD/packaging:/packaging:ro" -v /mnt/alpine:/mnt alpine:3.22 sh -euc '
             apk add -q bash binutils file
-            apk add -q --allow-untrusted /mnt/dist/*.apk /mnt/data/*.apk
+            cp /mnt/freeling-multilingual.rsa.pub /etc/apk/keys/
+            apk add -q /mnt/dist/*.apk /mnt/data/*.apk
             # FreeLing must use its own ICU and Boost: none may be on the system
             if apk info -e icu-libs >/dev/null 2>&1 || apk info 2>/dev/null | grep -q "^boost"; then
               echo "the system has ICU or Boost installed"; exit 1
