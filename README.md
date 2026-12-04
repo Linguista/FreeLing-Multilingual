@@ -187,7 +187,7 @@ sudo tar -xzf freeling-multilingual-data-es.tar.gz -C /opt
 
 On Windows, unzip the program zip and each data zip into the same folder.
 
-The generic Linux tarball needs the GNU C library 2.34 or later. Alpine Linux, built on the musl C library, has packages of its own; they are signed with a key made for each build, so install them with `--allow-untrusted` (or put the `.rsa.pub` file attached beside them in `/etc/apk/keys/`), for instance for Spanish and English:
+The generic Linux tarball needs the GNU C library 2.34 or later. Alpine Linux, built on the musl C library, has packages of its own. They are signed: put the `.rsa.pub` file attached to the release in `/etc/apk/keys/` (from the release after 261203 on it is the project's permanent key, `linguista-freeling-multilingual.rsa.pub`, which is put there once and serves every later release), or install with `--allow-untrusted`, for instance for Spanish and English:
 
 ```
 sudo apk add --allow-untrusted ./freeling-multilingual-alpine-x86_64.apk ./freeling-multilingual-data-es.apk ./freeling-multilingual-data-en.apk

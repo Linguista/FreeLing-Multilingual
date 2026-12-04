@@ -434,17 +434,21 @@ jobs:
           echo "apk release: $rel"
 
       - name: Build FreeLing Multilingual and its packages on Alpine
+        env:
+          # the permanent signing key (a repository secret); without it, as in
+          # a fork, make-apk.sh makes a key for this build alone
+          APK_PRIVATE_KEY: ${{ secrets.APK_PRIVATE_KEY }}
         run: |
           sudo mkdir -p /mnt/alpine && sudo chown "$(id -u):$(id -g)" /mnt/alpine
           docker run --rm -v "$PWD:/src" -v /mnt/alpine:/mnt -w /src \
-            -e REL="${{ steps.rel.outputs.rel }}" -e ARCH="${{ matrix.arch }}" \
+            -e REL="${{ steps.rel.outputs.rel }}" -e ARCH="${{ matrix.arch }}" -e APK_PRIVATE_KEY \
             alpine:3.22 sh -euc '
               apk add -q bash git build-base cmake zlib-dev icu-dev boost-dev patch patchelf file binutils \
                 coreutils findutils grep sed tar gzip curl python3 diffutils
               git config --global --add safe.directory /src
               WORK=/mnt/freeling-build bash packaging/build-freeling.sh
               # abuild, the packager of Alpine Linux, makes and signs the packages
-              # (with a key made for this build, left beside them)
+              # (with the permanent key, or one made for this build; its public half beside them)
               APK_WORK=/mnt LANGUAGES=yes bash packaging/make-apk.sh "$REL" "$ARCH" /mnt/apk
               mkdir -p /mnt/dist /mnt/data
               mv /mnt/apk/freeling-multilingual-alpine-*.apk /mnt/dist/
@@ -484,8 +488,15 @@ jobs:
         if: github.event_name == 'release'
         run: |
           mkdir -p dist
-          cp /mnt/alpine/dist/* dist/
+          cp /mnt/alpine/dist/*.apk dist/
           cp /mnt/alpine/dist/*.apk "dist/${{ matrix.stable }}"
+          # the public key: the permanent one is the same in both jobs, so one attaches it
+          for k in /mnt/alpine/dist/*.rsa.pub; do
+            case "$(basename "$k")" in
+              builder-*) cp "$k" dist/ ;;
+              *) [ "${{ matrix.arch }}" = x86_64 ] && cp "$k" dist/ || true ;;
+            esac
+          done
 
       - name: Attach it to the release
         if: github.event_name == 'release'
