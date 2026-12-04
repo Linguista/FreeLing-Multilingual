@@ -37,7 +37,7 @@
 
 #include "freeling/morfo/util.h"
 
-#if defined MACOSX
+#if defined MACOSX || (defined __linux__ && !defined __GLIBC__)
 #include <codecvt>
 #endif
 
@@ -140,11 +140,13 @@ namespace freeling {
         ::setlocale(LC_ALL, ".UTF-8");
         current_locale = locale::classic();
 #elif defined __linux__ && !defined __GLIBC__
-        // The musl C library (Alpine Linux): its C++ library knows no named
-        // locales, so the classic one is used, and the C library is set to
-        // UTF-8, which its wide character functions then use.
+        // The musl C library (Alpine Linux): the C++ library knows no named
+        // locales, and its classic locale reads bytes, not UTF-8 (each byte
+        // above 127 becomes a code point that cannot be written back), so
+        // the classic locale is given a UTF-8 converter, and the C library
+        // is set to UTF-8 for its own wide character functions.
         ::setlocale(LC_ALL, "C.UTF-8");
-        current_locale = locale::classic();
+        current_locale = locale(locale::classic(), new std::codecvt_utf8<wchar_t>);
 #else
         current_locale = locale(locale::classic(), lname.c_str(), locale::ctype);
 #endif
