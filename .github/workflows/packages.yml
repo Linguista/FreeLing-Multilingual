@@ -457,14 +457,21 @@ jobs:
       - name: Check it in a fresh Alpine container
         run: |
           docker run --rm -v "$PWD/packaging:/packaging:ro" -v /mnt/alpine:/mnt alpine:3.22 sh -euc '
-            apk add -q bash binutils file
+            apk add -q bash binutils file coreutils gdb
             cp /mnt/dist/*.rsa.pub /etc/apk/keys/
             apk add -q /mnt/dist/*.apk /mnt/data/*.apk
             # FreeLing must use its own ICU and Boost: none may be on the system
             if apk info -e icu-libs >/dev/null 2>&1 || apk info 2>/dev/null | grep -q "^boost"; then
               echo "the system has ICU or Boost installed"; exit 1
             fi
-            bash /packaging/test-freeling.sh
+            bash /packaging/test-freeling.sh || {
+              # where it failed: German, the config that aborted, under gdb
+              fl=/opt/freeling-multilingual
+              echo "Die Katzen schlafen zu Hause." > /tmp/s.txt
+              FREELINGSHARE=$fl/share/freeling gdb -q -batch -ex "run < /tmp/s.txt" -ex bt \
+                --args $fl/bin/analyzer -f $fl/share/freeling/config/de.cfg 2>&1 | tail -40
+              exit 1
+            }
           '
 
       - uses: actions/upload-artifact@v6
