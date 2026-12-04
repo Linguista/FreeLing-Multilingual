@@ -27,19 +27,20 @@ static std::string strerror()
     {
         buff = "Unknown error";
     }
-#elif (_POSIX_C_SOURCE >= 200112L || _XOPEN_SOURCE >= 600 || defined(__APPLE__) ) && ! _GNU_SOURCE
-// XSI-compliant strerror_r()
+#elif defined(__GLIBC__) && defined(_GNU_SOURCE)
+// GNU-specific strerror_r() (the GNU C library with _GNU_SOURCE, which g++ defines)
+    auto p = strerror_r(errno, &buff[0], buff.size());
+    std::string tmp(p, std::strlen(p));
+    std::swap(buff, tmp);
+#else
+// XSI-compliant strerror_r() (macOS, the musl C library of Alpine Linux, and others)
     if (strerror_r(errno, &buff[0], buff.size()) != 0)
     {
         buff = "Unknown error";
     }
-#else
-// GNU-specific strerror_r()
-    auto p = strerror_r(errno, &buff[0], buff.size());
-    std::string tmp(p, std::strlen(p));
-    std::swap(buff, tmp);
 #endif
-    buff.resize(buff.find('\0'));
+    auto end = buff.find('\0');             // the GNU branch's copy holds no terminating zero
+    if (end != std::string::npos) buff.resize(end);
     return buff;
 }
 
