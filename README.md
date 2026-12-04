@@ -30,11 +30,11 @@ A note on the name: FreeLing is and always has been multilingual. I've named thi
 - **Name classes that users can set.** Optional sections in the name recognizer's file (`np.dat`) and the name classifier's file let a user keep the class a dictionary gives a name, fix the class of particular names, choose the reading of a name at the start of a sentence, and give a name's classes their shares. Without the sections, nothing changes.
 - **Analysis levels set in a config file are used.** `InputLevel` and `OutputLevel` in a config file were always overridden by the command line's defaults; now they apply unless the command line gives a level (so `analyze -f cs.cfg` works, at the morphological level Czech offers).
 - **FreeLing Old parses.** The config of the Old Spanish variant (`es-old.cfg`) names the parser's files where FreeLing has them.
-- **No Chilean Spanish variant (`es-cl`).** Chilean Spanish is served by a separate, much larger project, [FreeLing for Chilean Spanish](https://github.com/Linguista/FreeLing-es_CL-2027), which is the recommended tool for it. Every other language and variant of FreeLing is here.
+- **No Chilean Spanish variant (`es-cl`).** Chilean Spanish is served by a separate, much larger project, [FreeLing es-CL 2027](https://github.com/Linguista/FreeLing-es_CL-2027), which is the recommended tool for this language variety. Every other language and variant of FreeLing is here.
 
-Nothing else changes: FreeLing's languages, data, models, programs, options and output formats are FreeLing's own.
+Nothing else has changed: FreeLing's languages, data, models, programs, options and output formats are FreeLing's own.
 
-FreeLing Multilingual's name-class and known-roots changes were first written for [FreeLing for Chilean Spanish](https://github.com/Linguista/FreeLing-es_CL-2027), whose READMEs describe them at length, with measurements.
+FreeLing Multilingual's name-class and known-roots changes were first written for [FreeLing es-CL 2027](https://github.com/Linguista/FreeLing-es_CL-2027), whose READMEs describe them at length, with measurements.
 
 ### Dates and numbers
 
@@ -51,11 +51,11 @@ DatesDetection=no
 NumbersLemma=form
 ```
 
-With these, `el diez de diciembre` is `diez` (tagged as a number, lemma `diez`), `de` and `diciembre` (a noun, lemma `diciembre`).
+With these, `el diez de diciembre` is `diez` (tagged as `10`, lemma `diez`), `de` (a preposition, lemma `de`) and `diciembre` (a noun, lemma `diciembre`).
 
 ## Installing
 
-Two downloads are needed: **the program**, for your system and processor (the tables below, one per system), and **the data of each language** you want (the last table). The program is attached to each [release](https://github.com/Linguista/FreeLing-Multilingual/releases); the language data, which changes far less often, has a [release of its own](https://github.com/Linguista/FreeLing-Multilingual/releases/tag/language-data). Every link below always gives the newest.
+*Two* downloads are needed: **the program**, for your specific system and processor (the tables can be found below, one per system), and **the data for each language** you want (the last table). The program is attached to each [release](https://github.com/Linguista/FreeLing-Multilingual/releases); the language data, which changes far less often, has a [release of its own](https://github.com/Linguista/FreeLing-Multilingual/releases/tag/language-data). Every link below always gives the newest.
 
 ### Fedora
 
