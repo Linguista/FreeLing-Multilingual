@@ -7,8 +7,8 @@
 # with LANGUAGES=yes one package per language's data. Run as root in an
 # Alpine container; abuild itself runs as an ordinary user, "builder",
 # made here. The packages are signed with a key made for this build, whose
-# public half (freeling-multilingual.rsa.pub) is left beside them and in
-# /etc/apk/keys.
+# public half (builder-XXXXXXXX.rsa.pub, a name apk looks for in
+# /etc/apk/keys) is left beside them and put in /etc/apk/keys.
 #
 #   make-apk.sh RELEASE ARCH OUTDIR
 #   APK_WORK=/mnt LANGUAGES=yes make-apk.sh RELEASE ARCH OUTDIR
@@ -28,7 +28,7 @@ id builder >/dev/null 2>&1 || { adduser -D builder; addgroup builder abuild; }
 su builder -c "abuild-keygen -a -n -q" >/dev/null 2>&1 || su builder -c "abuild-keygen -a -n"
 key="$(ls /home/builder/.abuild/*.rsa | head -1)"
 cp "$key.pub" /etc/apk/keys/
-cp "$key.pub" "$out/freeling-multilingual.rsa.pub"
+cp "$key.pub" "$out/"           # under its own name: apk finds a key by the name the signature gives
 # APK_WORK: where abuild works (it holds a copy of everything packaged)
 work="${APK_WORK:-/tmp}/apkbuild"; dest="${APK_WORK:-/tmp}/apkrepo"
 rm -rf "$work" "$dest"; mkdir -p "$work" "$dest"; chown builder "$work" "$dest"

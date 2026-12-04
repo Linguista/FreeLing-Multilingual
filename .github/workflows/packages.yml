@@ -448,7 +448,7 @@ jobs:
               APK_WORK=/mnt LANGUAGES=yes bash packaging/make-apk.sh "$REL" "$ARCH" /mnt/apk
               mkdir -p /mnt/dist /mnt/data
               mv /mnt/apk/freeling-multilingual-alpine-*.apk /mnt/dist/
-              mv /mnt/apk/freeling-multilingual.rsa.pub "/mnt/dist/freeling-multilingual-alpine-$ARCH.rsa.pub"
+              mv /mnt/apk/*.rsa.pub /mnt/dist/
               find /mnt/apk -name "freeling-multilingual-data-*.apk" -exec mv {} /mnt/data/ \;
               rm -rf pkgroot pkgdata
               ls -l /mnt/dist /mnt/data
