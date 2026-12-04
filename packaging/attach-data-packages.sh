@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# VERSION 2.0.0
+# VERSION 2.1.0
 #
 # attach-data-packages.sh -- attaches the language data packages in a folder
 # to the release of their own, "language-data", each also under its stable
@@ -45,6 +45,7 @@ stable_name() {     # the stable name of a data package, or nothing
         freeling-multilingual-data-*-any.pkg.tar.zst) l="${f#freeling-multilingual-data-}"; l="${l%%-4.2.99*}"; echo "freeling-multilingual-data-$l-any.pkg.tar.zst" ;;
         freeling-multilingual-data-*-[0-9]*.tar.gz)   l="${f#freeling-multilingual-data-}"; l="${l%-*.tar.gz}"; echo "freeling-multilingual-data-$l.tar.gz" ;;
         freeling-multilingual-data-*-[0-9]*.zip)      l="${f#freeling-multilingual-data-}"; l="${l%-*.zip}";    echo "freeling-multilingual-data-$l.zip" ;;
+        freeling-multilingual-data-*_noarch.apk)      l="${f#freeling-multilingual-data-}"; l="${l%%_*}";       echo "freeling-multilingual-data-${l}_noarch.apk" ;;
     esac
 }
 
@@ -55,13 +56,13 @@ versioned() {       # true when the name carries a release (it is not a stable n
     return 1
 }
 
-for f in freeling-multilingual-data-*"$tag"*; do
+for f in freeling-multilingual-data-*; do        # the folder holds this build's packages only (apk's release is a number, not the tag)
     [ -f "$f" ] || continue
     s="$(stable_name "$f")"
     [ -n "$s" ] && [ "$s" != "$f" ] && [ ! -e "$s" ] && ln "$f" "$s"
 done
 
-notes="Language data of FreeLing Multilingual: one package per language, in five formats, the same for every system and architecture. See the README for which to download.
+notes="Language data of FreeLing Multilingual: one package per language, in six formats, the same for every system and architecture. See the README for which to download.
 
 Built for release $tag.${fingerprint:+
 Data fingerprint: $fingerprint}"

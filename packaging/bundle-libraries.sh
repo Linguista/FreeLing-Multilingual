@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# VERSION 1.0.0
+# VERSION 1.1.0
 #
 # bundle-libraries.sh -- copies into an installed FreeLing the ICU and Boost
 # libraries its programs and libraries were built against, and makes them
@@ -75,6 +75,20 @@ DEALINGS IN THE SOFTWARE.
 BSL
 }
 
+apk_owner() {   # Alpine Linux: the package that holds a file, and its version
+    apk info -W "$1" 2>/dev/null | sed -n 's/.* is owned by //p' | head -1
+}
+system_library() {   # where the system keeps a library, by its soname
+    local p
+    p="$(ldconfig -p 2>/dev/null | awk -v l="$1" '$1 == l {print $NF; exit}')"
+    if [ -z "$p" ]; then
+        # The musl C library (Alpine Linux) has no ldconfig cache
+        for d in /lib /usr/lib /usr/local/lib /lib64 /usr/lib64; do
+            [ -e "$d/$1" ] && { p="$d/$1"; break; }
+        done
+    fi
+    printf '%s' "$p"
+}
 licenses_of() {   # the license files of the package that holds a library
     local path="$1" pkg ver
     if command -v pacman >/dev/null 2>&1 && pacman -Qoq "$path" >/dev/null 2>&1; then
@@ -89,6 +103,11 @@ licenses_of() {   # the license files of the package that holds a library
         pkg="$(dpkg -S "$path" | head -1 | cut -d: -f1)"; ver="$(dpkg-query -W -f '${Version}' "$pkg")"
         mkdir -p "$docs/licenses/$pkg"
         [ -f "/usr/share/doc/$pkg/copyright" ] && cp -f "/usr/share/doc/$pkg/copyright" "$docs/licenses/$pkg/"
+    elif command -v apk >/dev/null 2>&1 && [ -n "$(apk_owner "$path")" ]; then
+        local full; full="$(apk_owner "$path")"
+        pkg="$(printf '%s' "$full" | sed -E 's/-[0-9][^-]*-r[0-9]+$//')"; ver="${full#"$pkg"-}"
+        mkdir -p "$docs/licenses/$pkg"
+        if [ -d "/usr/share/licenses/$pkg" ]; then cp -f /usr/share/licenses/"$pkg"/* "$docs/licenses/$pkg/" 2>/dev/null || true; fi
     elif [ "$os" = Darwin ]; then
         local keg; keg="$(cd "$(dirname "$path")/.." && pwd -P)"
         pkg="$(basename "$(dirname "$keg")")"; ver="$(basename "$keg")"
@@ -123,7 +142,7 @@ if [ "$os" = Linux ]; then
         n="${queue[0]}"; queue=("${queue[@]:1}")
         case "$seen" in *" $n "*) continue ;; esac
         seen="$seen$n "
-        path="$(ldconfig -p | awk -v l="$n" '$1 == l {print $NF; exit}')"
+        path="$(system_library "$n")"
         [ -n "$path" ] || fail "no system library for $n"
         real="$(realpath "$path")"
         cp "$real" "$dest/$n"

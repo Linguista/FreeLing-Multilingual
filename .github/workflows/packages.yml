@@ -29,6 +29,10 @@ on:
         description: "Test only: the run whose packages to check (empty: build them)"
         required: false
         default: ""
+      only:
+        description: "Build only these (empty: everything; alpine: Alpine Linux alone)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -36,7 +40,7 @@ permissions:
 
 jobs:
   build:
-    if: inputs.test_only == ''
+    if: inputs.test_only == '' && inputs.only == ''
     strategy:
       fail-fast: false
       matrix:
@@ -222,7 +226,7 @@ jobs:
   test:
     needs: build
     # Every package that was built is tested, even when another one failed.
-    if: always() && (needs.build.result == 'success' || needs.build.result == 'failure' || (needs.build.result == 'skipped' && inputs.test_only != ''))
+    if: always() && inputs.only == '' && (needs.build.result == 'success' || needs.build.result == 'failure' || (needs.build.result == 'skipped' && inputs.test_only != ''))
     strategy:
       fail-fast: false
       matrix:
@@ -353,7 +357,7 @@ jobs:
   # changed. If the upload is interrupted, the workflow release-data.yml
   # attaches what is missing without a new release.
   release-data:
-    needs: [build, test]
+    needs: [build, test, alpine]
     if: always() && github.event_name == 'release' && needs.build.result == 'success'
     runs-on: ubuntu-latest
     steps:
@@ -366,7 +370,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          fp="$(git ls-files -s data | sha256sum | cut -c1-16)"
+          fp="$( { git ls-files -s data; echo "formats: rpm deb arch tgz zip apk"; } | sha256sum | cut -c1-16)"
           echo "fingerprint=$fp" >> "$GITHUB_OUTPUT"
           notes="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/language-data" --jq .body 2>/dev/null || true)"
           if grep -qF "Data fingerprint: $fp" <<<"$notes"; then
@@ -390,13 +394,115 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: packaging/attach-data-packages.sh "${{ github.event.release.tag_name }}" data-packages "${{ steps.data.outputs.fingerprint }}"
 
+  # Alpine Linux, built on the musl C library, for x86-64 and 64-bit ARM:
+  # an apk package, and (from the x86-64 build) each language's data as an
+  # apk package too. GitHub's JavaScript actions cannot run inside an Alpine
+  # container on ARM, so the build and its check run in Alpine containers
+  # started from the runner: the build in one, the check in a fresh one with
+  # nothing but the packages installed. apk's package release is a number,
+  # so the release tag becomes one: 261203 is 2612030, 261203b 2612032.
+  alpine:
+    if: inputs.test_only == '' && (inputs.only == '' || inputs.only == 'alpine')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: x86_64, debarch: amd64, runner: ubuntu-latest, stable: freeling-multilingual-alpine-x86_64.apk}
+          - {arch: aarch64, debarch: arm64, runner: ubuntu-24.04-arm, stable: freeling-multilingual-alpine-aarch64.apk}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: The package release
+        id: rel
+        run: |
+          tag="${{ github.event.release.tag_name }}"
+          if [ -z "$tag" ]; then
+            rel="${{ github.run_number }}"
+          elif printf '%s' "$tag" | grep -qE '^[0-9]{6}[a-z]?$'; then
+            letter="${tag:6:1}"
+            n=0; [ -n "$letter" ] && n=$(( $(printf '%d' "'$letter") - 96 ))
+            rel="${tag:0:6}$n"
+          else
+            echo "The release tag must be a date, YYMMDD, with an optional letter (261203, 261203b): $tag"
+            exit 1
+          fi
+          echo "rel=$rel" >> "$GITHUB_OUTPUT"
+          echo "apk release: $rel"
+
+      - name: Build FreeLing Multilingual and its packages on Alpine
+        run: |
+          sudo mkdir -p /mnt/alpine && sudo chown "$(id -u):$(id -g)" /mnt/alpine
+          docker run --rm -v "$PWD:/src" -v /mnt/alpine:/mnt -w /src \
+            -e REL="${{ steps.rel.outputs.rel }}" -e NFPM_ARCH="${{ matrix.debarch }}" -e ARCH="${{ matrix.arch }}" \
+            alpine:3.22 sh -euc '
+              apk add -q bash git build-base cmake zlib-dev icu-dev boost-dev patch patchelf file binutils \
+                coreutils findutils grep sed tar gzip curl python3 diffutils
+              git config --global --add safe.directory /src
+              WORK=/mnt/freeling-build bash packaging/build-freeling.sh
+              base=https://github.com/goreleaser/nfpm/releases/download/v2.47.0
+              tarball=nfpm_2.47.0_Linux_$([ "$ARCH" = aarch64 ] && echo arm64 || echo x86_64).tar.gz
+              curl -fsSL -o "/mnt/$tarball" "$base/$tarball"
+              curl -fsSL -o /mnt/nfpm-checksums.txt "$base/checksums.txt" || curl -fsSL -o /mnt/nfpm-checksums.txt "$base/nfpm_2.47.0_checksums.txt"
+              (cd /mnt && grep " $tarball\$" nfpm-checksums.txt | sha256sum -c && tar xzf "$tarball" nfpm)
+              mkdir -p /mnt/dist /mnt/data
+              python3 packaging/make-nfpm-config.py "$REL" > /mnt/nfpm-run.yaml
+              /mnt/nfpm package --config /mnt/nfpm-run.yaml --packager apk --target /mnt/dist/
+              while read -r l; do
+                python3 packaging/make-nfpm-config.py "$REL" "$l" > "/mnt/nfpm-data-$l.yaml"
+                /mnt/nfpm package --config "/mnt/nfpm-data-$l.yaml" --packager apk --target /mnt/data/
+              done < pkgdata/languages.txt
+              rm -rf pkgroot pkgdata
+              ls -l /mnt/dist /mnt/data
+            '
+
+      - name: Check it in a fresh Alpine container
+        run: |
+          docker run --rm -v "$PWD/packaging:/packaging:ro" -v /mnt/alpine:/mnt alpine:3.22 sh -euc '
+            apk add -q bash binutils file
+            apk add -q --allow-untrusted /mnt/dist/*.apk /mnt/data/*.apk
+            # FreeLing must use its own ICU and Boost: none may be on the system
+            if apk info -e icu-libs >/dev/null 2>&1 || apk info 2>/dev/null | grep -q "^boost"; then
+              echo "the system has ICU or Boost installed"; exit 1
+            fi
+            bash /packaging/test-freeling.sh
+          '
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: package-alpine-${{ matrix.arch }}
+          path: /mnt/alpine/dist/*
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v6
+        if: matrix.arch == 'x86_64'
+        with:
+          name: package-data-apk
+          path: /mnt/alpine/data/*
+          compression-level: 0
+
+      - name: The stable name
+        if: github.event_name == 'release'
+        run: |
+          mkdir -p dist
+          cp /mnt/alpine/dist/*.apk dist/
+          cp "/mnt/alpine/dist/$(ls /mnt/alpine/dist | head -1)" "dist/${{ matrix.stable }}"
+
+      - name: Attach it to the release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+
   # macOS: built on GitHub's macOS 15 machines (Apple silicon and Intel)
   # against Homebrew's Boost and ICU, installed in /opt/freeling-multilingual
   # with its own copies of them (packaging/bundle-libraries.sh) and checked
   # there with Homebrew's removed; the tarball of that folder is attached to
   # the release. Installing it needs nothing from Homebrew.
   macos:
-    if: inputs.test_only == ''
+    if: inputs.test_only == '' && inputs.only == ''
     strategy:
       fail-fast: false
       matrix:
@@ -490,7 +596,7 @@ jobs:
   # own shell, with nothing of MSYS2 on the path, before it is attached to
   # the release.
   windows:
-    if: inputs.test_only == ''
+    if: inputs.test_only == '' && inputs.only == ''
     runs-on: windows-latest
     defaults:
       run:

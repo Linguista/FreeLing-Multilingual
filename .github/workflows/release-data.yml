@@ -43,5 +43,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          fp="$(git ls-files -s data | sha256sum | cut -c1-16)"
+          fp="$( { git ls-files -s data; echo "formats: rpm deb arch tgz zip apk"; } | sha256sum | cut -c1-16)"
           packaging/attach-data-packages.sh "${{ inputs.tag }}" data-packages "$fp" "${{ inputs.remove_from }}"

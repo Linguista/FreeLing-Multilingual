@@ -27,6 +27,7 @@
 ////////////////////////////////////////////////////////////////
 
 #include <sstream>
+#include <clocale>
 #include <fstream>
 #include <iomanip>  
 #include <algorithm>
@@ -137,6 +138,12 @@ namespace freeling {
         // modify a basic "C" locale to use alphabetic functions from chosen locale.
 #if defined __MINGW32__
         ::setlocale(LC_ALL, ".UTF-8");
+        current_locale = locale::classic();
+#elif defined __linux__ && !defined __GLIBC__
+        // The musl C library (Alpine Linux): its C++ library knows no named
+        // locales, so the classic one is used, and the C library is set to
+        // UTF-8, which its wide character functions then use.
+        ::setlocale(LC_ALL, "C.UTF-8");
         current_locale = locale::classic();
 #else
         current_locale = locale(locale::classic(), lname.c_str(), locale::ctype);
