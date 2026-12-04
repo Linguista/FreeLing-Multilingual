@@ -187,10 +187,16 @@ sudo tar -xzf freeling-multilingual-data-es.tar.gz -C /opt
 
 On Windows, unzip the program zip and each data zip into the same folder.
 
-The generic Linux tarball needs the GNU C library 2.34 or later. Alpine Linux, built on the musl C library, has packages of its own. They are signed: put the `.rsa.pub` file attached to the release in `/etc/apk/keys/` (from the release after 261203 on it is the project's permanent key, `linguista-freeling-multilingual.rsa.pub`, which is put there once and serves every later release), or install with `--allow-untrusted`, for instance for Spanish and English:
+The generic Linux tarball needs the GNU C library 2.34 or later. Alpine Linux, built on the musl C library, has packages of its own. They are signed with the project's key, `linguista-freeling-multilingual.rsa.pub` (from the release after 261203 on; it is in `packaging/` and attached to each release; the SHA-256 of its DER form is `7987a785cad187e4bdf114eb27e87dbe124843c483fff80a538615f3d16fe686`). Put it in `/etc/apk/keys/` once, and it serves every later release:
 
 ```
-sudo apk add --allow-untrusted ./freeling-multilingual-alpine-x86_64.apk ./freeling-multilingual-data-es.apk ./freeling-multilingual-data-en.apk
+sudo wget -P /etc/apk/keys https://raw.githubusercontent.com/Linguista/FreeLing-Multilingual/master/packaging/linguista-freeling-multilingual.rsa.pub
+```
+
+Then install, for instance for Spanish and English (packages of 261203 and earlier were signed with a key made for each build: install those with `--allow-untrusted`):
+
+```
+sudo apk add ./freeling-multilingual-alpine-x86_64.apk ./freeling-multilingual-data-es.apk ./freeling-multilingual-data-en.apk
 ```
 
 Everything is installed into `/opt/freeling-multilingual` (on Windows, the folder you unpack), with its own copies of the ICU and Boost libraries it was built against, so that a system upgrade cannot break it and it can live beside any other FreeLing on the same machine. The programs are in `/opt/freeling-multilingual/bin`:

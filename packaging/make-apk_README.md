@@ -42,7 +42,7 @@ openssl genrsa -out linguista-freeling-multilingual.rsa 4096
 openssl rsa -in linguista-freeling-multilingual.rsa -pubout -out linguista-freeling-multilingual.rsa.pub
 ```
 
-The whole of `linguista-freeling-multilingual.rsa` (from `-----BEGIN PRIVATE KEY-----` to `-----END PRIVATE KEY-----`) goes into the repository secret `APK_PRIVATE_KEY` (Settings, Secrets and variables, Actions, New repository secret); the private key is kept nowhere else that others can read. The public half goes into `packaging/` of the repository.
+The whole of `linguista-freeling-multilingual.rsa` (from `-----BEGIN PRIVATE KEY-----` to `-----END PRIVATE KEY-----`) goes into the repository secret `APK_PRIVATE_KEY` (Settings, Secrets and variables, Actions, New repository secret); the private key is kept nowhere else that others can read. The public half is in `packaging/` of the repository (`linguista-freeling-multilingual.rsa.pub`, put there 261204; SHA-256 of its DER form `7987a785cad187e4bdf114eb27e87dbe124843c483fff80a538615f3d16fe686`), so every build checks the secret against it.
 
 ## Requirements
 
