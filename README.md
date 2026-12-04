@@ -13,9 +13,9 @@
 ![data](https://img.shields.io/badge/data-UTF--8-orange)
 ![languages](https://img.shields.io/badge/languages-15%3A%20as%20%7C%20ca%20%7C%20cs%20%7C%20cy%20%7C%20de%20%7C%20en%20%7C%20es%20%7C%20fr%20%7C%20gl%20%7C%20hr%20%7C%20it%20%7C%20nb%20%7C%20pt%20%7C%20ru%20%7C%20sl-orange)
 
-FreeLing Multilingual is a fork of [FreeLing](https://github.com/TALP-UPC/FreeLing), the open-source language analysis tool suite developed by the TALP Research Center of the Universitat Politècnica de Catalunya. FreeLing is the work of Lluís Padró and everyone who has contributed to it over the years; all credit for it is theirs. You'l find more information about it on the [FreeLing web page](http://nlp.cs.upc.edu/freeling).
+FreeLing Multilingual is a fork of [FreeLing](https://github.com/TALP-UPC/FreeLing), the open-source language analysis tool suite developed by the TALP Research Center of the Universitat Politècnica de Catalunya. FreeLing is the work of Lluís Padró and everyone who has contributed to it over the years; all credit for it is theirs. You'll find more information about it on the [FreeLing web page](http://nlp.cs.upc.edu/freeling).
 
-This fork follows FreeLing's own development closely. It adds a small number of fixes and additions to the original program, and provides ready-made packages for all possible platforms. Changes are described in [CHANGES-MULTILINGUAL.md](CHANGES-MULTILINGUAL.md), and are offered with gratitude to the FreeLing maintainers, who, needless to say, are most welcome upstream any and all of them.
+This fork follows FreeLing's own development closely. It adds a small number of fixes and additions to the original program, and provides ready-made packages for all possible platforms. Changes are described in [CHANGES-MULTILINGUAL.md](CHANGES-MULTILINGUAL.md), and are offered with gratitude to the FreeLing maintainers, who, needless to say, are most welcome to upstream any and all of them.
 
 A note on the name: FreeLing is and always has been multilingual. I've named this version "FreeLing Multilingual" to distinguish it from the decidedly monolingual (and monodialectal) [FreeLing es-CL 2027](https://github.com/Linguista/FreeLing-es_CL-2027), a fork I made that is highly customized for working with Chilean Spanish alone.
 
@@ -51,7 +51,7 @@ DatesDetection=no
 NumbersLemma=form
 ```
 
-With these, `el diez de diciembre` is `diez` (tagged as `10`, lemma `diez`), `de` (a preposition, lemma `de`) and `diciembre` (a noun, lemma `diciembre`).
+With these, `el diez de diciembre` is `diez` (a number, tag `Z`, lemma `diez`; without `NumbersLemma=form` its lemma would be `10`), `de` (a preposition, lemma `de`) and `diciembre` (a noun, lemma `diciembre`).
 
 ## Installing
 
