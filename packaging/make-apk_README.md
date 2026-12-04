@@ -50,5 +50,6 @@ Alpine Linux (3.22 is the one the workflow uses), run as root, with bash; the sc
 
 ## Change log
 
+- 1.1.1 (261204): a secret that holds the public key, or lacks the BEGIN line, is named as such; carriage returns are dropped (a key pasted from Windows); the key is read with `openssl pkey`, which takes both forms of PEM private key.
 - 1.1.0 (261204): the permanent signing key from `APK_PRIVATE_KEY`, checked against the public key in `packaging/` when it is there; a key made for the build only without it.
 - 1.0.0 (261203): first version.

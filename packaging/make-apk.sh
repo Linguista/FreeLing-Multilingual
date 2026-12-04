@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# VERSION 1.1.0
+# VERSION 1.1.1
 #
 # make-apk.sh -- makes the Alpine Linux packages of FreeLing Multilingual
 # with Alpine's own abuild, from what build-freeling.sh left in the
@@ -40,8 +40,16 @@ keyname="${APK_KEY_NAME:-linguista-freeling-multilingual.rsa}"
 if [ -n "${APK_PRIVATE_KEY:-}" ]; then
     mkdir -p /home/builder/.abuild
     key="/home/builder/.abuild/$keyname"
-    ( umask 077; printf '%s\n' "$APK_PRIVATE_KEY" > "$key" )
-    openssl rsa -in "$key" -pubout -out "$key.pub" 2>/dev/null || { echo "APK_PRIVATE_KEY is not an RSA private key in PEM form"; exit 1; }
+    ( umask 077; printf '%s\n' "$APK_PRIVATE_KEY" | tr -d '\r' > "$key" )
+    if grep -q "BEGIN PUBLIC KEY" "$key"; then
+        echo "APK_PRIVATE_KEY holds a PUBLIC key. The secret must hold the private key: the whole of linguista-freeling-multilingual.rsa, from -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY-----"
+        exit 1
+    fi
+    if ! grep -q "BEGIN .*PRIVATE KEY" "$key"; then
+        echo "APK_PRIVATE_KEY has no -----BEGIN PRIVATE KEY----- line: paste the whole of linguista-freeling-multilingual.rsa into the secret, its first and last lines included"
+        exit 1
+    fi
+    openssl pkey -in "$key" -pubout -out "$key.pub" 2>/dev/null || { echo "APK_PRIVATE_KEY is not a private key OpenSSL can read (it has $(wc -l < "$key") lines)"; exit 1; }
     published="$repo/packaging/$keyname.pub"
     if [ -f "$published" ]; then
         if ! cmp -s <(openssl pkey -pubin -in "$published" -outform DER) <(openssl pkey -pubin -in "$key.pub" -outform DER); then
