@@ -443,7 +443,7 @@ jobs:
                 coreutils findutils grep sed tar gzip curl python3 diffutils
               git config --global --add safe.directory /src
               WORK=/mnt/freeling-build bash packaging/build-freeling.sh
-              # abuild, Alpine Linux's own packager, makes and signs the packages
+              # abuild, the packager of Alpine Linux, makes and signs the packages
               # (with a key made for this build, left beside them)
               APK_WORK=/mnt LANGUAGES=yes bash packaging/make-apk.sh "$REL" "$ARCH" /mnt/apk
               mkdir -p /mnt/dist /mnt/data
