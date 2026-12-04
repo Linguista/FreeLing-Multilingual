@@ -4,7 +4,7 @@ Documents `attach-data-packages.sh` 1.0.0.
 
 ## Purpose
 
-Attaches FreeLing Multilingual's language data packages (one per language, in each of the six package formats) to a GitHub release, each under two names: the file's own name, which carries the release, and its stable name, which does not and so stays the same from one release to the next (`freeling-multilingual-data-es.noarch.rpm`, `freeling-multilingual-data-es_all.deb`, `freeling-multilingual-data-es-any.pkg.tar.zst`, `freeling-multilingual-data-es.tar.gz`, `freeling-multilingual-data-es.zip`, `freeling-multilingual-data-es_noarch.apk`). The README's install table gives the stable names.
+Attaches FreeLing Multilingual's language data packages (one per language, in each of the six package formats) to a GitHub release, each under two names: the file's own name, which carries the release, and its stable name, which does not and so stays the same from one release to the next (`freeling-multilingual-data-es.noarch.rpm`, `freeling-multilingual-data-es_all.deb`, `freeling-multilingual-data-es-any.pkg.tar.zst`, `freeling-multilingual-data-es.tar.gz`, `freeling-multilingual-data-es.zip`, `freeling-multilingual-data-es.apk`). The README's install table gives the stable names.
 
 The data packages together come to about 11 GB, twice that with both names, which is more than a single upload step could reliably attach: in the release of 261203 the runner lost contact with GitHub after 118 of them. So this script:
 
@@ -29,5 +29,5 @@ It ends with a count (attached, already attached, not attached) and fails if any
 
 ## Changelog
 
-- 2.1.0 (261204): Alpine Linux's apk data packages (`freeling-multilingual-data-es_noarch.apk`); every data package in the folder gets its stable name, since apk's release is a number rather than the tag.
+- 2.1.0 (261204): Alpine Linux's apk data packages (`freeling-multilingual-data-es.apk`); every data package in the folder gets its stable name, since apk's release is a number rather than the tag.
 - 1.0.0 (261203): first version.

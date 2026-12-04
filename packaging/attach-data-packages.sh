@@ -45,7 +45,7 @@ stable_name() {     # the stable name of a data package, or nothing
         freeling-multilingual-data-*-any.pkg.tar.zst) l="${f#freeling-multilingual-data-}"; l="${l%%-4.2.99*}"; echo "freeling-multilingual-data-$l-any.pkg.tar.zst" ;;
         freeling-multilingual-data-*-[0-9]*.tar.gz)   l="${f#freeling-multilingual-data-}"; l="${l%-*.tar.gz}"; echo "freeling-multilingual-data-$l.tar.gz" ;;
         freeling-multilingual-data-*-[0-9]*.zip)      l="${f#freeling-multilingual-data-}"; l="${l%-*.zip}";    echo "freeling-multilingual-data-$l.zip" ;;
-        freeling-multilingual-data-*_noarch.apk)      l="${f#freeling-multilingual-data-}"; l="${l%%_*}";       echo "freeling-multilingual-data-${l}_noarch.apk" ;;
+        freeling-multilingual-data-*-4.2.99-r*.apk)   l="${f#freeling-multilingual-data-}"; l="${l%%-4.2.99*}"; echo "freeling-multilingual-data-$l.apk" ;;
     esac
 }
 

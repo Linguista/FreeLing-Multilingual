@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# VERSION 1.3.0
+# VERSION 1.2.0
 #
 # make-nfpm-config.py -- writes the nfpm configuration of the FreeLing
 # Multilingual package from what build-freeling.sh left in the repository
@@ -33,7 +33,7 @@ import os
 import sys
 from pathlib import Path
 
-VERSION = "1.3.0"
+VERSION = "1.2.0"
 PREFIX = "opt/freeling-multilingual"
 
 
@@ -73,24 +73,12 @@ def data_config(release, lang):
     }
 
 
-def sign(conf):
-    """Alpine Linux's apk installs only signed packages (an unsigned one is
-    a "package file format error", even with --allow-untrusted): with
-    APK_KEY (a private RSA key file) and APK_KEY_NAME (the public key's
-    file name, as it goes in /etc/apk/keys), the apk packages are signed."""
-    key = os.environ.get("APK_KEY", "")
-    if key:
-        conf["apk"] = {"signature": {"key_file": key, "key_name": os.environ.get("APK_KEY_NAME", "freeling-multilingual.rsa.pub")}}
-
-
 def main():
     if len(sys.argv) not in (2, 3):
         sys.exit("usage: make-nfpm-config.py RELEASE [LANG]")
     release = sys.argv[1]
     if len(sys.argv) == 3:
-        conf = data_config(release, sys.argv[2])
-        sign(conf)
-        json.dump(conf, sys.stdout, indent=1, ensure_ascii=False)
+        json.dump(data_config(release, sys.argv[2]), sys.stdout, indent=1, ensure_ascii=False)
         sys.stdout.write("\n")
         return
     root = Path("pkgroot")
@@ -130,7 +118,6 @@ def main():
         "overrides": {"deb": {"scripts": {"postinstall": "./packaging/postinstall-deb.sh"}},
                       "archlinux": {"scripts": {"postinstall": "./packaging/postinstall-deb.sh"}}},
     }
-    sign(conf)
     # nfpm reads YAML; JSON is YAML.
     json.dump(conf, sys.stdout, indent=1, ensure_ascii=False)
     sys.stdout.write("\n")

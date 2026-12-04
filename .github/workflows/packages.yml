@@ -395,8 +395,9 @@ jobs:
         run: packaging/attach-data-packages.sh "${{ github.event.release.tag_name }}" data-packages "${{ steps.data.outputs.fingerprint }}"
 
   # Alpine Linux, built on the musl C library, for x86-64 and 64-bit ARM:
-  # an apk package, and (from the x86-64 build) each language's data as an
-  # apk package too. GitHub's JavaScript actions cannot run inside an Alpine
+  # an apk package made with Alpine's own abuild (packaging/make-apk.sh),
+  # and each language's data as an apk package too (attached from the
+  # x86-64 build only; the data is the same for both). GitHub's JavaScript actions cannot run inside an Alpine
   # container on ARM, so the build and its check run in Alpine containers
   # started from the runner: the build in one, the check in a fresh one with
   # nothing but the packages installed. apk's package release is a number,
@@ -436,28 +437,19 @@ jobs:
         run: |
           sudo mkdir -p /mnt/alpine && sudo chown "$(id -u):$(id -g)" /mnt/alpine
           docker run --rm -v "$PWD:/src" -v /mnt/alpine:/mnt -w /src \
-            -e REL="${{ steps.rel.outputs.rel }}" -e NFPM_ARCH="${{ matrix.debarch }}" -e ARCH="${{ matrix.arch }}" \
+            -e REL="${{ steps.rel.outputs.rel }}" -e ARCH="${{ matrix.arch }}" \
             alpine:3.22 sh -euc '
               apk add -q bash git build-base cmake zlib-dev icu-dev boost-dev patch patchelf file binutils \
-                coreutils findutils grep sed tar gzip curl python3 diffutils openssl
+                coreutils findutils grep sed tar gzip curl python3 diffutils
               git config --global --add safe.directory /src
-              # apk installs only signed packages: a key made for this build
-              openssl genrsa -out /mnt/freeling-multilingual.rsa 2048 2>/dev/null
-              openssl rsa -in /mnt/freeling-multilingual.rsa -pubout -out /mnt/freeling-multilingual.rsa.pub 2>/dev/null
-              export APK_KEY=/mnt/freeling-multilingual.rsa APK_KEY_NAME=freeling-multilingual.rsa.pub
               WORK=/mnt/freeling-build bash packaging/build-freeling.sh
-              base=https://github.com/goreleaser/nfpm/releases/download/v2.47.0
-              tarball=nfpm_2.47.0_Linux_$([ "$ARCH" = aarch64 ] && echo arm64 || echo x86_64).tar.gz
-              curl -fsSL -o "/mnt/$tarball" "$base/$tarball"
-              curl -fsSL -o /mnt/nfpm-checksums.txt "$base/checksums.txt" || curl -fsSL -o /mnt/nfpm-checksums.txt "$base/nfpm_2.47.0_checksums.txt"
-              (cd /mnt && grep " $tarball\$" nfpm-checksums.txt | sha256sum -c && tar xzf "$tarball" nfpm)
+              # Alpine's own abuild makes and signs the packages (a key made
+              # for this build, left beside them as freeling-multilingual.rsa.pub)
+              APK_WORK=/mnt LANGUAGES=yes bash packaging/make-apk.sh "$REL" "$ARCH" /mnt/apk
               mkdir -p /mnt/dist /mnt/data
-              python3 packaging/make-nfpm-config.py "$REL" > /mnt/nfpm-run.yaml
-              /mnt/nfpm package --config /mnt/nfpm-run.yaml --packager apk --target /mnt/dist/
-              while read -r l; do
-                python3 packaging/make-nfpm-config.py "$REL" "$l" > "/mnt/nfpm-data-$l.yaml"
-                /mnt/nfpm package --config "/mnt/nfpm-data-$l.yaml" --packager apk --target /mnt/data/
-              done < pkgdata/languages.txt
+              mv /mnt/apk/freeling-multilingual-alpine-*.apk /mnt/dist/
+              mv /mnt/apk/freeling-multilingual.rsa.pub "/mnt/dist/freeling-multilingual-alpine-$ARCH.rsa.pub"
+              find /mnt/apk -name "freeling-multilingual-data-*.apk" -exec mv {} /mnt/data/ \;
               rm -rf pkgroot pkgdata
               ls -l /mnt/dist /mnt/data
             '
@@ -466,7 +458,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD/packaging:/packaging:ro" -v /mnt/alpine:/mnt alpine:3.22 sh -euc '
             apk add -q bash binutils file
-            cp /mnt/freeling-multilingual.rsa.pub /etc/apk/keys/
+            cp /mnt/dist/*.rsa.pub /etc/apk/keys/
             apk add -q /mnt/dist/*.apk /mnt/data/*.apk
             # FreeLing must use its own ICU and Boost: none may be on the system
             if apk info -e icu-libs >/dev/null 2>&1 || apk info 2>/dev/null | grep -q "^boost"; then
@@ -492,8 +484,8 @@ jobs:
         if: github.event_name == 'release'
         run: |
           mkdir -p dist
-          cp /mnt/alpine/dist/*.apk dist/
-          cp "/mnt/alpine/dist/$(ls /mnt/alpine/dist | head -1)" "dist/${{ matrix.stable }}"
+          cp /mnt/alpine/dist/* dist/
+          cp /mnt/alpine/dist/*.apk "dist/${{ matrix.stable }}"
 
       - name: Attach it to the release
         if: github.event_name == 'release'
