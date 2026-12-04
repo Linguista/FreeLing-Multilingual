@@ -468,8 +468,9 @@ jobs:
               # where it failed: German, the config that aborted, under gdb
               fl=/opt/freeling-multilingual
               echo "Die Katzen schlafen zu Hause." > /tmp/s.txt
-              FREELINGSHARE=$fl/share/freeling gdb -q -batch -ex "run < /tmp/s.txt" -ex bt \
-                --args $fl/bin/analyzer -f $fl/share/freeling/config/de.cfg 2>&1 | tail -40
+              # (gdb's "run" takes the arguments: given to --args, they would be dropped)
+              FREELINGSHARE=$fl/share/freeling gdb -q -batch \
+                -ex "run -f $fl/share/freeling/config/de.cfg < /tmp/s.txt" -ex bt $fl/bin/analyzer 2>&1 | tail -60
               exit 1
             }
           '
