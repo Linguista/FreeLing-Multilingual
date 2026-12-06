@@ -7,10 +7,16 @@ name: Build FreeLing Multilingual packages
 # (packaging/bundle-libraries.sh), so that an upgrade of the system cannot
 # break it. Each package is then installed in a fresh container of the same
 # distribution, whose own ICU and Boost are removed, and checked
-# (packaging/test-freeling.sh); only checked packages are attached to a
-# release. The package release is the release's tag, which must be a date,
+# (packaging/test-freeling.sh); only checked packages are kept for a
+# release (artifacts named checked-...). Nothing is attached by a build: a
+# run started by hand with "only" set to publish creates the release from
+# release-notes/<tag>.md, attaches the checked packages of the run named in
+# "publish_from", and attaches the language data to the release
+# "language-data" when it changed, all with the repository secret
+# RELEASE_TOKEN, so that everything is published under the owner's name.
+# The package release is the release's tag, which must be a date,
 # YYMMDD, with an optional letter for a second release that day (261203,
-# 261203b); a run started by hand makes test packages, 0.<run number>,
+# 261203b), given as the input "tag"; a run without it makes test packages, 0.<run number>,
 # which sort before every release. macOS (Apple silicon and Intel) gets a
 # tarball of /opt/freeling-multilingual, built against Homebrew's Boost and
 # ICU, which it then carries, checked on the machine that built it with
@@ -21,22 +27,37 @@ name: Build FreeLing Multilingual packages
 # earlier run, only the checks are run, on that run's packages.
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
+      tag:
+        description: "Release tag the packages are numbered for (YYMMDD or YYMMDDb; empty: test packages)"
+        required: false
+        default: ""
       test_only:
         description: "Test only: the run whose packages to check (empty: build them)"
         required: false
         default: ""
       only:
-        description: "Build only these (empty: everything; alpine: Alpine Linux alone)"
+        description: "Build only these (empty: everything; alpine: Alpine Linux alone; publish: publish a release, nothing built)"
+        required: false
+        default: ""
+      publish_from:
+        description: "With only=publish: the run whose checked packages and language data the release is made of"
+        required: false
+        default: ""
+      delete_releases:
+        description: "With only=publish: the releases deleted first, with their tags (for example 261203 language-data)"
         required: false
         default: ""
 
 permissions:
   contents: write
   actions: read
+
+env:
+  # The release's tag, from the input "tag"; empty for test packages.
+  RELEASE_TAG: ${{ inputs.tag || '' }}
+  IS_RELEASE: ${{ inputs.tag != '' }}
 
 jobs:
   build:
@@ -139,7 +160,7 @@ jobs:
 
       - name: Make the package
         run: |
-          tag="${{ github.event.release.tag_name }}"
+          tag="${{ env.RELEASE_TAG }}"
           if [ -z "$tag" ]; then
             rel="0.${{ github.run_number }}"
           elif printf '%s' "$tag" | grep -qE '^[0-9]{6}[a-z]?$'; then
@@ -337,38 +358,97 @@ jobs:
           packaging/test-freeling.sh
 
       - name: The stable name
-        if: github.event_name == 'release'
+        if: env.IS_RELEASE == 'true'
         run: |
           mkdir -p dist
           cp "/mnt/dist/$(ls /mnt/dist | head -1)" "dist/${{ matrix.stable }}"
           cp /mnt/dist/* dist/
 
-      - name: Attach it to the release
-        if: github.event_name == 'release'
-        uses: softprops/action-gh-release@v2
+      - name: Keep it for the release
+        if: env.IS_RELEASE == 'true'
+        uses: actions/upload-artifact@v6
         with:
-          files: dist/*
+          name: checked-${{ matrix.id }}-${{ matrix.arch }}
+          path: dist/*
+          compression-level: 0
 
-  # The language data (built once, in the generic x86-64 build, and
-  # installed by every test above) goes to the release of its own,
-  # "language-data", not to the program release: each file also under a
-  # stable name without the release in it, one file at a time
-  # (packaging/attach-data-packages.sh), and only when the source's data
-  # changed. If the upload is interrupted, the workflow release-data.yml
-  # attaches what is missing without a new release.
-  release-data:
-    needs: [build, test, alpine]
-    if: always() && github.event_name == 'release' && needs.build.result == 'success'
+  # Publishing a release, nothing built: run by hand with "only" set to
+  # publish, "tag" set to the release and "publish_from" to the run that
+  # built and checked its packages. Every write uses the repository secret
+  # RELEASE_TOKEN (a token of the repository's owner), so the release, its
+  # files and the language data are published under the owner's name, not
+  # by GitHub's bot. The releases named in "delete_releases" are deleted
+  # first, with their tags; the release is made as a draft from
+  # release-notes/<tag>.md, gets the checked packages one artifact at a
+  # time, and is published as the latest. The language data (built once, in
+  # the generic x86-64 build and the Alpine build, and installed by every
+  # test) goes to the release of its own, "language-data", each file also
+  # under a stable name (packaging/attach-data-packages.sh), only when the
+  # source's data changed or that release does not exist. If the data upload
+  # is interrupted, the workflow release-data.yml attaches what is missing.
+  publish:
+    if: inputs.only == 'publish' && inputs.publish_from != '' && inputs.tag != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v5
 
-      # The data release holds the language data once, for every program
-      # release: it is attached again only when the source's data changed.
+      - name: The token and the notes
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          [ -n "$RELEASE_TOKEN" ] || { echo "the repository secret RELEASE_TOKEN is not set"; exit 1; }
+          printf '%s' "${{ inputs.tag }}" | grep -qE '^[0-9]{6}[a-z]?$' || { echo "the tag must be YYMMDD or YYMMDDb"; exit 1; }
+          [ -f "release-notes/${{ inputs.tag }}.md" ] || { echo "no release-notes/${{ inputs.tag }}.md"; exit 1; }
+          GH_TOKEN="$RELEASE_TOKEN" gh api user --jq '"publishing as " + .login'
+
+      - name: Delete the releases named, with their tags
+        if: inputs.delete_releases != ''
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          for t in ${{ inputs.delete_releases }}; do
+            if gh release view "$t" > /dev/null 2>&1; then
+              gh release delete "$t" --cleanup-tag --yes
+              echo "deleted release $t and its tag"
+            else
+              echo "no release $t"
+            fi
+          done
+
+      - name: Create the release as a draft
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          if gh release view "${{ inputs.tag }}" > /dev/null 2>&1; then
+            echo "the release ${{ inputs.tag }} exists already: its files are added to it"
+          else
+            gh release create "${{ inputs.tag }}" --target "${{ github.sha }}" --draft \
+              --title "FreeLing Multilingual ${{ inputs.tag }}" --notes-file "release-notes/${{ inputs.tag }}.md"
+          fi
+
+      - name: Attach the checked packages, one artifact at a time
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          names="$(gh api --paginate "repos/${{ github.repository }}/actions/runs/${{ inputs.publish_from }}/artifacts?per_page=100" --jq '.artifacts[] | select(.name | startswith("checked-")) | .name' | sort -u)"
+          [ -n "$names" ] || { echo "run ${{ inputs.publish_from }} has no checked packages"; exit 1; }
+          n=0
+          for a in $names; do
+            mkdir -p "$RUNNER_TEMP/a"
+            gh run download "${{ inputs.publish_from }}" --repo "${{ github.repository }}" -n "$a" -D "$RUNNER_TEMP/a"
+            GH_TOKEN="$RELEASE_TOKEN" gh release upload "${{ inputs.tag }}" "$RUNNER_TEMP"/a/* --clobber --repo "${{ github.repository }}"
+            echo "attached $a: $(ls "$RUNNER_TEMP/a" | tr '\n' ' ')"
+            rm -rf "$RUNNER_TEMP/a"
+            n=$((n + 1))
+          done
+          echo "$n artifacts attached"
+
       - name: Has the language data changed?
         id: data
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           fp="$( { git ls-files -s data; echo "formats: rpm deb arch tgz zip apk"; } | sha256sum | cut -c1-16)"
           echo "fingerprint=$fp" >> "$GITHUB_OUTPUT"
@@ -387,12 +467,21 @@ jobs:
           pattern: package-data-*
           path: data-packages
           merge-multiple: true
+          run-id: ${{ inputs.publish_from }}
+          github-token: ${{ github.token }}
 
       - name: Attach them to the data release
         if: steps.data.outputs.changed == 'yes'
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: packaging/attach-data-packages.sh "${{ github.event.release.tag_name }}" data-packages "${{ steps.data.outputs.fingerprint }}"
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: packaging/attach-data-packages.sh "${{ inputs.tag }}" data-packages "${{ steps.data.outputs.fingerprint }}"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          gh release edit "${{ inputs.tag }}" --draft=false --latest --repo "${{ github.repository }}"
+          gh release view "${{ inputs.tag }}" --repo "${{ github.repository }}" --json author,assets --jq '"author: " + .author.login + ", files: " + (.assets | length | tostring)'
 
   # Alpine Linux, built on the musl C library, for x86-64 and 64-bit ARM:
   # an apk package made with Alpine's own abuild (packaging/make-apk.sh),
@@ -419,7 +508,7 @@ jobs:
       - name: The package release
         id: rel
         run: |
-          tag="${{ github.event.release.tag_name }}"
+          tag="${{ env.RELEASE_TAG }}"
           if [ -z "$tag" ]; then
             rel="${{ github.run_number }}"
           elif printf '%s' "$tag" | grep -qE '^[0-9]{6}[a-z]?$'; then
@@ -485,7 +574,7 @@ jobs:
           compression-level: 0
 
       - name: The stable name
-        if: github.event_name == 'release'
+        if: env.IS_RELEASE == 'true'
         run: |
           mkdir -p dist
           cp /mnt/alpine/dist/*.apk dist/
@@ -498,11 +587,13 @@ jobs:
             esac
           done
 
-      - name: Attach it to the release
-        if: github.event_name == 'release'
-        uses: softprops/action-gh-release@v2
+      - name: Keep it for the release
+        if: env.IS_RELEASE == 'true'
+        uses: actions/upload-artifact@v6
         with:
-          files: dist/*
+          name: checked-alpine-${{ matrix.arch }}
+          path: dist/*
+          compression-level: 0
 
   # macOS: built on GitHub's macOS 15 machines (Apple silicon and Intel)
   # against Homebrew's Boost and ICU, installed in /opt/freeling-multilingual
@@ -567,7 +658,7 @@ jobs:
 
       - name: Make the tarball
         run: |
-          tag="${{ github.event.release.tag_name }}"
+          tag="${{ env.RELEASE_TAG }}"
           [ -n "$tag" ] || tag="0.${{ github.run_number }}"
           mkdir -p "$PREFIX/share/doc/freeling-multilingual"
           cp README.md CHANGES-MULTILINGUAL.md COPYING "$PREFIX/share/doc/freeling-multilingual/"
@@ -580,7 +671,7 @@ jobs:
             case "$l" in common|config) ;; *) excl+=(--exclude "freeling-multilingual/share/freeling/$l") ;; esac
           done
           tar -C "$(dirname "$PREFIX")" "${excl[@]}" -czf "dist/freeling-multilingual-$tag-${{ matrix.id }}.tar.gz" freeling-multilingual
-          [ "${{ github.event_name }}" = release ] && cp "dist/freeling-multilingual-$tag-${{ matrix.id }}.tar.gz" "dist/freeling-multilingual-${{ matrix.id }}.tar.gz"
+          [ "${{ env.IS_RELEASE }}" = true ] && cp "dist/freeling-multilingual-$tag-${{ matrix.id }}.tar.gz" "dist/freeling-multilingual-${{ matrix.id }}.tar.gz"
           ls -l dist
 
       - uses: actions/upload-artifact@v6
@@ -589,11 +680,13 @@ jobs:
           path: dist/*
           compression-level: 0
 
-      - name: Attach it to the release
-        if: github.event_name == 'release'
-        uses: softprops/action-gh-release@v2
+      - name: Keep it for the release
+        if: env.IS_RELEASE == 'true'
+        uses: actions/upload-artifact@v6
         with:
-          files: dist/*
+          name: checked-${{ matrix.id }}
+          path: dist/*
+          compression-level: 0
 
   # Windows: built on GitHub's Windows machine with MSYS2's UCRT64 toolchain
   # (GCC, Boost, ICU; the Windows fixes in the source, and two build
@@ -660,7 +753,7 @@ jobs:
 
       - name: Make the zip
         run: |
-          tag="${{ github.event.release.tag_name }}"
+          tag="${{ env.RELEASE_TAG }}"
           [ -n "$tag" ] || tag="0.${{ github.run_number }}"
           p=stage/freeling-multilingual
           mkdir -p "$p/share/doc/freeling-multilingual"
@@ -713,11 +806,13 @@ jobs:
           compression-level: 0
 
       - name: The stable name
-        if: github.event_name == 'release'
+        if: env.IS_RELEASE == 'true'
         run: cp "$(ls dist/*.zip | head -1)" dist/freeling-multilingual-windows-x86_64.zip
 
-      - name: Attach it to the release
-        if: github.event_name == 'release'
-        uses: softprops/action-gh-release@v2
+      - name: Keep it for the release
+        if: env.IS_RELEASE == 'true'
+        uses: actions/upload-artifact@v6
         with:
-          files: dist/*
+          name: checked-windows-x86_64
+          path: dist/*
+          compression-level: 0

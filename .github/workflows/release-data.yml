@@ -5,7 +5,8 @@ name: Attach the language data to its release
 # those it does not hold yet (packaging/attach-data-packages.sh); takes away
 # the data packages of earlier releases there; and, if asked, takes away the
 # data packages left on a program release, once every one of them is on the
-# data release. Nothing is built.
+# data release. Nothing is built. Everything is attached with the repository
+# secret RELEASE_TOKEN, under the owner's name.
 
 on:
   workflow_dispatch:
@@ -41,7 +42,8 @@ jobs:
 
       - name: Attach them to the data release
         env:
-          GH_TOKEN: ${{ github.token }}
+          # the owner's token, so the files are attached under the owner's name
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           fp="$( { git ls-files -s data; echo "formats: rpm deb arch tgz zip apk"; } | sha256sum | cut -c1-16)"
           packaging/attach-data-packages.sh "${{ inputs.tag }}" data-packages "$fp" "${{ inputs.remove_from }}"
